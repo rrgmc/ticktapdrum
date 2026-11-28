@@ -480,7 +480,8 @@ mod android {
                     .with_file_picker(crate::picker::pick)
                     .with_orientation_lock(move |on| set_landscape(&lock_app, on))
                     .with_back_leaves(move || move_to_background(&back_app))
-                    .with_keep_awake(move |on| keep_awake(&awake_app, on));
+                    .with_keep_awake(move |on| keep_awake(&awake_app, on))
+                    .with_update_check();
                 if let Some(tag) = &locale {
                     app = app.with_system_locale(tag);
                 }
