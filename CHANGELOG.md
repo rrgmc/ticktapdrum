@@ -9,6 +9,21 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-28
+
+### Added
+
+- A Volume slider in the menu's Settings sets how loud the app plays, apart from the system
+  volume. It is kept between runs and does not change exported WAV files.
+- The desktop and Android apps tell you when a newer version is out, once a day, with a button
+  that opens its download. "Skip this version" stays quiet about it. The menu's Settings turn the
+  daily check off, and "Check for updates now" looks at once.
+
+### Fixed
+
+- On Android, the volume keys now always set the media volume the drums play at, also while the
+  app is silent.
+
 ## [1.6.0] - 2026-11-25
 
 ### Changed
@@ -155,7 +170,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.3.0...v1.4.0
