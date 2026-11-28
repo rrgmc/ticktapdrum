@@ -25,13 +25,14 @@ The macOS build has been checked on Apple silicon: installing the bank, playing 
 the autosave, and opening and saving files through the system dialogs. See "Interface" in
 [`docs/DESIGN.md`](docs/DESIGN.md) for what was found.
 
-Three environment variables help during development:
+Four environment variables help during development:
 
 | Variable | Effect |
 |---|---|
 | `DM_DATA_DIR` | Uses this folder for the bank instead of the normal data folder. |
 | `DM_SF2` | Plays this `.sf2` file directly and skips the bank. |
 | `DM_BANK_ZIP` | Installs the bank from this local copy of its archive instead of downloading it. The copy must match the pinned digest. |
+| `TICKTAPDRUM_UPDATE_URL` | Reads the update check's `update.json` from this address instead of the latest release, such as a `file:///` URL to a hand-written one with a higher version, to see the "new version" dialog. |
 
 MIDI out (the "MIDI output" setting) is the Cargo feature `midi`, on by default in the desktop
 and iOS apps and off on Android. `cargo run -p dm-desktop --no-default-features` builds without
@@ -356,7 +357,7 @@ changes reach it only through a pull request, and its last job, "CI result", mus
 fails if any other job failed and passes when they passed or were skipped.
 
 **`release.yml`** runs when a version tag is pushed. It builds every package and publishes them,
-with a `SHA256SUMS.txt`, as a GitHub release named after the tag:
+with a `SHA256SUMS.txt` and an `update.json`, as a GitHub release named after the tag:
 
 | System | Files |
 |---|---|
@@ -388,6 +389,13 @@ To release:
    ```
 
 A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release.
+
+`update.json` tells the desktop and Android apps that a newer version is out (`crates/dm-ui/src/updates.rs`,
+on the `update-check` crate of personal-ai-shared). The apps read the latest release's copy, which
+GitHub serves at `releases/latest/download/update.json`, so a pre-release is never offered. It
+links one download per system: the Windows installer, the macOS disk image, the Linux tarball and
+the Android APK. Renaming one of those files means changing its pattern in the "Update manifest"
+step of `release.yml`, which fails the release when a pattern matches nothing.
 
 The release needs the Android signing key in the repository's secrets (Settings > Secrets and
 variables > Actions): `ANDROID_KEYSTORE_BASE64` (the keystore file in base64),
