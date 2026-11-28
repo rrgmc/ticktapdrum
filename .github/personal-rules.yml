@@ -1,7 +1,7 @@
-version: 0.5.1
+version: 0.6.0
 stage: established
 language: rust
-features: [ci, release, changelog, license]
+features: [ci, release, changelog, license, update-check]
 release-environment: ''
 custom: [ci, release]
 # apps/dm-android and apps/dm-ios are Rust workspace members: CI lints and tests them as main code.

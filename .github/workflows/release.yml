@@ -5,7 +5,9 @@
 # Nothing runs on ordinary pushes. The tag must match the workspace version in Cargo.toml (v0.2.0
 # needs version = "0.2.0"), so bump that in a commit first. A tag with a suffix, such as
 # v0.2.0-rc.1, is published as a pre-release. The release notes are the version's section of
-# CHANGELOG.md; see changelog.d/README.md.
+# CHANGELOG.md; see changelog.d/README.md. It also holds update.json, from which the app learns of a
+# newer version (crates/dm-ui/src/updates.rs): the schema of personal-ai-rules' update-manifest
+# (feature update-check), as its release-publish.yml writes it.
 #
 # What the release holds: see apps/dm-desktop/packaging/README.md and BUILDING.md.
 #
@@ -296,6 +298,45 @@ jobs:
             echo "::warning::Neither CHANGELOG.md nor changelog.d/ has anything for $VERSION; GitHub writes the notes from the pull requests instead."
           fi
           cat "$RUNNER_TEMP/notes.md"
+
+      - name: Update manifest
+        # One download per system; a system without one is sent to the release page. A pattern
+        # that matches no file fails the release, so a renamed package cannot drop out unseen.
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+          BASE: ${{ github.server_url }}/${{ github.repository }}/releases
+        run: |
+          assets='{}'
+          while read -r key glob; do
+            # shellcheck disable=SC2206 # $glob is a pattern; unmatched, it stays as written
+            files=(dist/$glob)
+            file=${files[0]#dist/}
+            if [ ! -f "dist/$file" ]; then
+              echo "::error::update.json: no release file matches '$glob' ($key)"
+              exit 1
+            fi
+            assets=$(jq -c --arg k "$key" --arg n "$file" \
+              --arg url "$BASE/download/$GITHUB_REF_NAME/$file" \
+              --arg sha "$(sha256sum "dist/$file" | cut -d' ' -f1)" \
+              --argjson size "$(stat -c %s "dist/$file")" \
+              '. + {($k): {name: $n, url: $url, sha256: $sha, size: $size}}' <<< "$assets")
+          done <<'EOF'
+          windows-x86_64 ticktapdrum-*-windows-x64-setup.exe
+          macos-aarch64 ticktapdrum-*-macos-arm64.dmg
+          linux-x86_64 ticktapdrum-*-linux-x86_64.tar.gz
+          android ticktapdrum-*-android.apk
+          EOF
+          jq -n --arg version "$VERSION" --arg tag "$GITHUB_REF_NAME" \
+            --argjson prerelease "$PRERELEASE" \
+            --arg published "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --rawfile notes "$RUNNER_TEMP/notes.md" \
+            --arg url "$BASE/tag/$GITHUB_REF_NAME" --argjson assets "$assets" \
+            '{schema: 1, version: $version, tag: $tag, published: $published,
+              prerelease: $prerelease, notes: ($notes | rtrimstr("\n")), url: $url,
+              assets: ($assets | to_entries | sort_by(.key) | from_entries)}' \
+            > dist/update.json
+          cat dist/update.json
 
       - name: Create the release
         env:
