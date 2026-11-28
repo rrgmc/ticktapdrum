@@ -178,3 +178,12 @@ menu-paste-tab-source-tabcrawler = Tabcrawler
 
 # Mostrado com uma barra de progresso enquanto um estilo vai para o teclado por MIDI.
 menu-keyboard-sending = Enviando o estilo ao teclado
+
+## Procurar uma versão mais nova do app (Configurações).
+
+# Uma configuração: o app procura uma vez por dia uma versão mais nova e avisa quando houver.
+menu-updates-automatic = Procurar atualizações
+menu-updates-automatic-tip = Uma vez por dia, procurar uma versão mais nova do TickTapDrum e avisar quando houver. Nada é baixado sozinho.
+menu-updates-check = Procurar atualizações agora
+# Mostrado no item, apagado, enquanto a busca acontece.
+menu-updates-checking = Procurando atualizações…

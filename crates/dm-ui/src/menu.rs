@@ -58,6 +58,18 @@ pub(crate) enum MenuEvent {
     Grooves(GrooveEvent),
     /// Choose, add or delete a SoundFont.
     Bank(BankEvent),
+    /// Turn the automatic update checks on or off.
+    AutomaticUpdates(bool),
+    /// Check for a newer release now.
+    CheckForUpdates,
+}
+
+/// What the update items show.
+pub(crate) struct UpdatesView {
+    /// Whether the app checks by itself once a day.
+    pub(crate) automatic: bool,
+    /// Whether a check started from the menu is running.
+    pub(crate) checking: bool,
 }
 
 /// What the MIDI output item and its dialog show.
@@ -103,6 +115,8 @@ pub(crate) struct MenuView<'a> {
     pub(crate) volume: u8,
     /// Whether the app's own sound plays: false while MIDI out plays the drums instead.
     pub(crate) sound_here: bool,
+    /// The update items, or `None` where the host does not check for updates.
+    pub(crate) updates: Option<UpdatesView>,
 }
 
 /// The dialog a menu item opened.
@@ -643,6 +657,36 @@ fn settings_items(
         if response.clicked() {
             open(Shown::MidiInput);
             events.push(MenuEvent::ListMidiInputs);
+            ui.close();
+        }
+    }
+    // The toggle stays open, so its state can be seen; "Check now" closes the menu, and the
+    // answer comes as a notice or the update's dialog.
+    if let Some(updates) = &view.updates {
+        if ui
+            .add(
+                widgets::toggle_button(
+                    updates.automatic,
+                    icons::ARROW_CLOCKWISE,
+                    &tr!("menu-updates-automatic"),
+                )
+                .min_size(Vec2::new(ITEM_WIDTH, TAP)),
+            )
+            .on_hover_text(tr!("menu-updates-automatic-tip"))
+            .clicked()
+        {
+            events.push(MenuEvent::AutomaticUpdates(!updates.automatic));
+        }
+        let word = if updates.checking {
+            tr!("menu-updates-checking")
+        } else {
+            tr!("menu-updates-check")
+        };
+        if ui
+            .add_enabled(!updates.checking, item(icons::ARROW_DOWN, &word))
+            .clicked()
+        {
+            events.push(MenuEvent::CheckForUpdates);
             ui.close();
         }
     }

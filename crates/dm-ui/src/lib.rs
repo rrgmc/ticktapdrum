@@ -47,6 +47,7 @@ mod sounds;
 mod store;
 mod strip;
 mod tempo;
+mod updates;
 mod widgets;
 
 use std::path::{Path, PathBuf};
@@ -211,6 +212,8 @@ pub struct DrumApp {
     /// The keys the kit playing has a sound for, with the kit and engine they were worked out
     /// for.
     sounding: Option<(u8, u64, [bool; 128])>,
+    /// Tells of newer releases, where the host asked for it.
+    updates: Option<updates::Updates>,
 }
 
 impl DrumApp {
@@ -302,6 +305,7 @@ impl DrumApp {
             bank_added: Vec::new(),
             picked: Vec::new(),
             sounding: None,
+            updates: None,
         };
         app.apply_language();
         app
@@ -420,6 +424,14 @@ impl DrumApp {
         self.padding = padding;
     }
 
+    /// For a host that can open a web page: checks for a newer release at start-up and then
+    /// once a day, tells the person in a dialog with a link to the download, and offers the
+    /// setting and "Check now" in the menu. See `updates.rs`.
+    pub fn with_update_check(mut self) -> Self {
+        self.updates = Some(updates::Updates::new());
+        self
+    }
+
     /// Development shortcut: use this `.sf2` directly and skip the bank download.
     pub fn with_soundfont_file(mut self, path: PathBuf) -> Self {
         self.bank.use_file(path);
@@ -489,6 +501,12 @@ impl DrumApp {
             }
         }
         self.poll_link();
+        if let Some(updates) = &mut self.updates {
+            let now = ctx.input(|i| i.time);
+            if let Some(line) = updates.poll(&ctx, &self.store, now) {
+                self.show_notice_text(line);
+            }
+        }
         self.dropped_files(&ctx);
         self.back(&ctx);
         let frame = egui::Frame::central_panel(ui.style()).inner_margin(self.padding);
@@ -534,6 +552,12 @@ impl DrumApp {
             }
             self.bank.put_engine(engine);
         });
+        // Over the editor only: never over the first start's bank download.
+        if let Some(updates) = &mut self.updates
+            && self.bank.engine_mut().is_some()
+        {
+            updates.ui(&ctx, &self.store);
+        }
         self.update_keep_awake();
     }
 
@@ -995,6 +1019,10 @@ impl DrumApp {
             },
             volume: self.volume,
             sound_here: !self.midi.connected(),
+            updates: self.updates.as_ref().map(|u| menu::UpdatesView {
+                automatic: self.store.update_state().enabled,
+                checking: u.checking(),
+            }),
         };
         let mut menu_events =
             widgets::popup(&strip.menu, |ui| self.menu.contents(ui, &view)).unwrap_or_default();
@@ -1236,6 +1264,20 @@ impl DrumApp {
                 menu::MenuEvent::Bank(event) => {
                     self.handle_bank(event);
                     ui.ctx().request_repaint();
+                }
+                menu::MenuEvent::AutomaticUpdates(on) => {
+                    let state = update_check::State {
+                        enabled: on,
+                        ..self.store.update_state()
+                    };
+                    if let Err(e) = self.store.set_update_state(&state) {
+                        log::warn!("could not keep the update check setting: {e}");
+                    }
+                }
+                menu::MenuEvent::CheckForUpdates => {
+                    if let Some(updates) = &mut self.updates {
+                        updates.check_now(ui.ctx(), &self.store);
+                    }
                 }
             }
         }

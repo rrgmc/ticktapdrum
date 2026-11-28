@@ -64,7 +64,7 @@ fn main() -> eframe::Result {
             ),
         ..Default::default()
     };
-    let mut app = dm_ui::DrumApp::new(data_dir());
+    let mut app = dm_ui::DrumApp::new(data_dir()).with_update_check();
     // Development shortcuts. `DM_SF2` plays any SoundFont without installing the bank;
     // `DM_BANK_ZIP` installs the bank from a local copy of its archive instead of downloading it.
     if let Some(path) = std::env::var_os("DM_BANK_ZIP") {

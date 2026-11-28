@@ -59,6 +59,14 @@ download, so it is not inside the app. On the first start the app offers to down
 it on your device. Its licence is CC-BY-SA 4.0. You can also load your own SoundFont (`.sf2`)
 instead.
 
+## New versions
+
+Once a day the app looks for a newer version, and when one is out it says so, with a button that
+opens the download for your system in the browser. It never downloads or installs anything by
+itself. "Skip this version" stays quiet about that one version. In the ☰ menu's Settings, "Check
+for updates" turns the daily look off, and "Check for updates now" looks at once. The iOS app does
+not check.
+
 ## Your projects
 
 Save a project under a name from the ☰ menu. The app also saves the open project by itself a
