@@ -46,6 +46,13 @@ const ROW_LABELS: &str = "row.labels";
 /// Holds "on" or "off" for the bar strip under the buttons. Missing until the person chooses,
 /// when the screen's size decides.
 const BAR_STRIP: &str = "bar.strip";
+/// Exists while automatic update checks are off. Missing while they are on, the default.
+const UPDATES_OFF: &str = "updates.off";
+/// Holds when a release's manifest was last read, in seconds since 1970. Missing before the
+/// first check.
+const UPDATES_CHECKED: &str = "updates.checked";
+/// Holds the version the person chose to skip. Missing while none is skipped.
+const UPDATES_SKIPPED: &str = "updates.skipped";
 /// The extension of a pack's file in the groove list.
 const PACK_EXTENSION: &str = "json";
 /// A pack's file name when nothing is left of its own name once cleaned.
@@ -394,6 +401,49 @@ impl Store {
         fs::write(path, labels.as_str()).map_err(write_error)
     }
 
+    /// What the update check needs to remember: whether automatic checks are on, when the last
+    /// one read a manifest, and the version the person skipped. A device setting.
+    pub(crate) fn update_state(&self) -> update_check::State {
+        let text = |file: &str| {
+            fs::read_to_string(self.dir.join(file))
+                .ok()
+                .map(|t| t.trim().to_owned())
+                .filter(|t| !t.is_empty())
+        };
+        update_check::State {
+            enabled: !self.flag(UPDATES_OFF),
+            last_check: text(UPDATES_CHECKED)
+                .and_then(|t| t.parse::<u64>().ok())
+                .map(|secs| std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)),
+            skipped_version: text(UPDATES_SKIPPED),
+        }
+    }
+
+    pub(crate) fn set_update_state(&self, state: &update_check::State) -> Result<(), String> {
+        self.set_flag(UPDATES_OFF, !state.enabled)?;
+        let checked = state
+            .last_check
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs().to_string());
+        self.set_text(UPDATES_CHECKED, checked.as_deref())?;
+        self.set_text(UPDATES_SKIPPED, state.skipped_version.as_deref())
+    }
+
+    /// Keeps `text` in `file`, or removes the file for `None` or empty text.
+    fn set_text(&self, file: &str, text: Option<&str>) -> Result<(), String> {
+        let path = self.dir.join(file);
+        match text {
+            Some(text) if !text.is_empty() => {
+                fs::create_dir_all(&self.dir).map_err(folder_error)?;
+                fs::write(path, text).map_err(write_error)
+            }
+            _ => match fs::remove_file(path) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(delete_error(e)),
+                _ => Ok(()),
+            },
+        }
+    }
+
     /// A setting kept as a file that exists while it is on.
     fn flag(&self, file: &str) -> bool {
         self.dir.join(file).exists()
@@ -536,6 +586,24 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("dm-store-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         Store::new(&dir)
+    }
+
+    #[test]
+    fn the_update_state_round_trips_and_defaults_to_on() {
+        let store = temp_store("updates");
+        assert_eq!(store.update_state(), update_check::State::default());
+        let state = update_check::State {
+            enabled: false,
+            last_check: Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000)),
+            skipped_version: Some("1.7.0".to_owned()),
+        };
+        store.set_update_state(&state).unwrap();
+        assert_eq!(store.update_state(), state);
+        store
+            .set_update_state(&update_check::State::default())
+            .unwrap();
+        assert_eq!(store.update_state(), update_check::State::default());
+        let _ = fs::remove_dir_all(&store.dir);
     }
 
     // Other tests switch the language while these run, so these check only what every

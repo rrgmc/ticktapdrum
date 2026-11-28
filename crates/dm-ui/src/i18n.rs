@@ -134,6 +134,7 @@ locale_files!(
     "soundbank.ftl",
     "errors.ftl",
     "keyboard.ftl",
+    "updates.ftl",
 );
 
 type Bundle = FluentBundle<FluentResource>;
