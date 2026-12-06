@@ -111,6 +111,13 @@ connected through the system:
 A Bluetooth MIDI device can talk to only one phone or computer at a time. If it does not appear,
 disconnect it from your phone or tablet first.
 
+## Related apps
+
+- [KaraokeMachine](https://github.com/rrgmc/karaokemachine): a karaoke machine for the television,
+  with any phone on the network as its remote.
+- [PianoMachine](https://github.com/rrgmc/pianomachine): learn to play songs from MIDI and KAR files,
+  on any instrument.
+
 ## Author
 
 Rangel Reale ([realerangel@gmail.com](mailto:realerangel@gmail.com))
