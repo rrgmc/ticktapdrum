@@ -259,9 +259,11 @@ mod tests {
         }
     }
 
-    /// Waits up to a second for the input status to satisfy `ok`.
+    /// Waits up to five seconds for the input status to satisfy `ok`. As for [`wait_for`], listing
+    /// the ports can take over a second on a busy Windows CI machine; a passing test returns as
+    /// soon as the status changes.
     fn wait_for_input(midi: &MidiOut, ok: impl Fn(&MidiStatus) -> bool) -> MidiStatus {
-        let deadline = Instant::now() + Duration::from_secs(1);
+        let deadline = Instant::now() + Duration::from_secs(5);
         loop {
             let status = midi.input_status();
             if ok(&status) || Instant::now() > deadline {
