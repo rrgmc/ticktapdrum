@@ -35,6 +35,9 @@ mod liveness;
 mod schedule;
 #[cfg(not(target_os = "android"))]
 mod sender;
+#[cfg(target_os = "android")]
+#[path = "sender_android.rs"]
+mod sender;
 #[doc(hidden)]
 pub mod transfer;
 
@@ -130,7 +133,6 @@ pub enum TransferError {
 
 /// The MIDI sender: a thread that owns the connection.
 pub struct MidiOut {
-    #[cfg(not(target_os = "android"))]
     handle: sender::Handle,
 }
 
@@ -155,62 +157,32 @@ impl MidiOut {
     /// measurement in the `send` example; not part of the app's interface.
     #[doc(hidden)]
     pub fn start_with_hook(events: MidiEvents, hook: Option<SendHook>) -> Self {
-        #[cfg(not(target_os = "android"))]
-        {
-            MidiOut {
-                handle: sender::Handle::start(events, hook),
-            }
-        }
-        // There is no MIDI here: the queue is dropped, and the engine's pushes into it fail
-        // harmlessly.
-        #[cfg(target_os = "android")]
-        {
-            let _ = (events, hook);
-            MidiOut {}
+        MidiOut {
+            handle: sender::Handle::start(events, hook),
         }
     }
 
     /// The outputs there are now, by name, sorted, including [`VIRTUAL_PORT`] where the system
     /// allows one. Enumerates afresh on each call, so call it when a list opens, not every frame.
     pub fn outputs(&self) -> Vec<String> {
-        #[cfg(not(target_os = "android"))]
-        {
-            sender::outputs()
-        }
-        #[cfg(target_os = "android")]
-        {
-            Vec::new()
-        }
+        sender::outputs()
     }
 
     /// Chooses the output by name, or `None` for no output. Never blocks: the thread opens it.
     pub fn select(&mut self, name: Option<String>) {
-        #[cfg(not(target_os = "android"))]
         self.handle.select(name);
-        #[cfg(target_os = "android")]
-        let _ = name;
     }
 
     /// What the thread is doing with the chosen output. Cheap; call it every frame.
     pub fn status(&self) -> MidiStatus {
-        #[cfg(not(target_os = "android"))]
-        {
-            self.handle.status()
-        }
-        #[cfg(target_os = "android")]
-        {
-            MidiStatus::Off
-        }
+        self.handle.status()
     }
 
     /// Gives the thread the queue to put drum hits into, the sending end of the engine's live
     /// hit queue. Until this is called, and while [`MidiOut::set_listening`] is off, notes on the
     /// input are ignored. A second call replaces the first queue.
     pub fn listen(&mut self, hits: LiveHits) {
-        #[cfg(not(target_os = "android"))]
         self.handle.listen(hits);
-        #[cfg(target_os = "android")]
-        let _ = hits;
     }
 
     /// Lets the input's hits into the queue, or stops them. Off by default. While off, the input
@@ -218,46 +190,26 @@ impl MidiOut {
     /// pushed and no channel is taken. Turning on takes a channel afresh. Cheap and never
     /// blocks.
     pub fn set_listening(&mut self, on: bool) {
-        #[cfg(not(target_os = "android"))]
         self.handle.set_listening(on);
-        #[cfg(target_os = "android")]
-        let _ = on;
     }
 
     /// The inputs there are now, by name, sorted. Enumerates afresh on each call, so call it when
     /// a list opens, not every frame. Leaves out the app's own virtual port.
     pub fn inputs(&self) -> Vec<String> {
-        #[cfg(not(target_os = "android"))]
-        {
-            sender::inputs()
-        }
-        #[cfg(target_os = "android")]
-        {
-            Vec::new()
-        }
+        sender::inputs()
     }
 
     /// Chooses the input the drum hits come from. Never blocks: the thread opens it. A different
     /// choice, even one that names the same port, makes the input take a channel afresh.
     pub fn select_input(&mut self, choice: InputChoice) {
-        #[cfg(not(target_os = "android"))]
         self.handle.select_input(choice);
-        #[cfg(target_os = "android")]
-        let _ = choice;
     }
 
     /// What the thread is doing with the chosen input: [`MidiStatus::Off`] when no input applies
     /// ([`InputChoice::None`], or [`InputChoice::SameAsOutput`] with no output chosen),
     /// [`MidiStatus::Connected`] while it is open. Cheap; call it every frame.
     pub fn input_status(&self) -> MidiStatus {
-        #[cfg(not(target_os = "android"))]
-        {
-            self.handle.input_status()
-        }
-        #[cfg(target_os = "android")]
-        {
-            MidiStatus::Off
-        }
+        self.handle.input_status()
     }
 
     /// The latest drum kit the keyboard switched to on the channel the input listens to, while
@@ -268,14 +220,7 @@ impl MidiOut {
     /// On a Yamaha keyboard, the same change also makes the input read each key of the kit
     /// through the key map, so a sound the app has no row for is ignored.
     pub fn input_kit(&self) -> Option<InputKit> {
-        #[cfg(not(target_os = "android"))]
-        {
-            self.handle.input_kit()
-        }
-        #[cfg(target_os = "android")]
-        {
-            None
-        }
+        self.handle.input_kit()
     }
 
     /// Starts writing a style file into the keyboard where `target` keeps its styles (for
@@ -286,22 +231,12 @@ impl MidiOut {
     /// While the transfer runs, the thread silences the output and discards the engine's
     /// messages. Asking again while one runs lets the first finish, then starts the second.
     pub fn send_style(&mut self, target: KeyboardTarget, file_name: String, data: Vec<u8>) {
-        #[cfg(not(target_os = "android"))]
         self.handle.send_style(target, file_name, data);
-        #[cfg(target_os = "android")]
-        let _ = (target, file_name, data);
     }
 
     /// What the style transfer is doing. Cheap; call it every frame.
     pub fn transfer(&self) -> TransferStatus {
-        #[cfg(not(target_os = "android"))]
-        {
-            self.handle.transfer()
-        }
-        #[cfg(target_os = "android")]
-        {
-            TransferStatus::Idle
-        }
+        self.handle.transfer()
     }
 }
 

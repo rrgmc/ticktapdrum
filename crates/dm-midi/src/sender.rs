@@ -15,6 +15,16 @@ use std::time::{Duration, Instant};
 use dm_audio::{LiveHits, MidiEvents};
 use midir::{Ignore, MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
 
+// The virtual output port (`VIRTUAL` and `open_virtual()`): created on macOS and Linux, absent
+// elsewhere.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+#[path = "sender/virtual_unix.rs"]
+mod virtual_port;
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[path = "sender/virtual_none.rs"]
+mod virtual_port;
+
+use self::virtual_port::{VIRTUAL, open_virtual};
 use crate::input::{KitChange, Notes};
 use crate::liveness::{Action, Presence, Watch};
 use crate::schedule::{Pending, Sounding, output_list, should_send};
@@ -43,12 +53,6 @@ const TRANSFER_POLL: Duration = Duration::from_millis(10);
 
 /// The status byte of Active Sensing.
 const ACTIVE_SENSING: u8 = 0xFE;
-
-/// The virtual port, where the platform can create one.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-const VIRTUAL: Option<&str> = Some(crate::VIRTUAL_PORT);
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-const VIRTUAL: Option<&str> = None;
 
 /// A request from the interface to the thread.
 enum Control {
@@ -1114,23 +1118,6 @@ fn open_port(name: &str) -> Result<MidiOutputConnection, MidiStatus> {
     output
         .connect(&port, CLIENT_NAME)
         .map_err(|e| MidiStatus::Failed(e.to_string()))
-}
-
-/// Creates the app's virtual output port.
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn open_virtual() -> Result<MidiOutputConnection, MidiStatus> {
-    use midir::os::unix::VirtualOutput;
-
-    let output = MidiOutput::new(CLIENT_NAME).map_err(|e| MidiStatus::Failed(e.to_string()))?;
-    output
-        .create_virtual(crate::VIRTUAL_PORT)
-        .map_err(|e| MidiStatus::Failed(e.to_string()))
-}
-
-/// No virtual port here; [`VIRTUAL`] is `None`, so this is never called.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn open_virtual() -> Result<MidiOutputConnection, MidiStatus> {
-    Err(MidiStatus::Missing)
 }
 
 #[cfg(test)]
