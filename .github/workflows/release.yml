@@ -2,7 +2,8 @@
 # is pushed:
 #   git tag v0.2.0
 #   git push origin v0.2.0
-# Nothing runs on ordinary pushes. The tag must match the workspace version in Cargo.toml (v0.2.0
+# Nothing runs on ordinary pushes. The release is published only after the full CI (ci.yml, every
+# system) passes on the tag. The tag must match the workspace version in Cargo.toml (v0.2.0
 # needs version = "0.2.0"), so bump that in a commit first. A tag with a suffix, such as
 # v0.2.0-rc.1, is published as a pre-release. The release notes are the version's section of
 # CHANGELOG.md; see changelog.d/README.md. It also holds update.json, from which the app learns of a
@@ -65,6 +66,13 @@ jobs:
             echo "code=$(( 10#${MAJOR:-0} * 10000 + 10#${MINOR:-0} * 100 + 10#${PATCH:-0} ))"
             case "$VERSION" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac
           } >> "$GITHUB_OUTPUT"
+
+  # The whole CI, on every system and both apps, must pass on the tag before the release is
+  # published.
+  ci:
+    name: CI
+    needs: version
+    uses: ./.github/workflows/ci.yml
 
   desktop:
     name: Build (${{ matrix.name }})
@@ -273,7 +281,7 @@ jobs:
 
   release:
     name: Publish the release
-    needs: [version, desktop, android, ios]
+    needs: [version, ci, desktop, android, ios]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

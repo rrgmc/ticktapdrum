@@ -6,6 +6,19 @@
 
 use std::path::PathBuf;
 
+// What differs between the platforms, one file each, so a change to one platform's code touches
+// only that platform's file. `linux.rs` is the fallback for every system that is neither Windows
+// nor macOS.
+#[cfg(windows)]
+#[path = "platform/windows.rs"]
+mod platform;
+#[cfg(target_os = "macos")]
+#[path = "platform/macos.rs"]
+mod platform;
+#[cfg(not(any(windows, target_os = "macos")))]
+#[path = "platform/linux.rs"]
+mod platform;
+
 /// Where the app keeps its bank and other data. `DM_DATA_DIR` overrides it, so a development run
 /// never touches a real install's data. Otherwise it is the platform's usual place for app data:
 /// `%LOCALAPPDATA%` on Windows, `~/Library/Application Support` on macOS, and the XDG data folder
@@ -14,26 +27,9 @@ fn data_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("DM_DATA_DIR") {
         return PathBuf::from(dir);
     }
-    platform_data_base()
+    platform::platform_data_base()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("ticktapdrum")
-}
-
-#[cfg(windows)]
-fn platform_data_base() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from)
-}
-
-#[cfg(target_os = "macos")]
-fn platform_data_base() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Application Support"))
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
-fn platform_data_base() -> Option<PathBuf> {
-    std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
 }
 
 struct Host {
@@ -77,56 +73,8 @@ fn main() -> eframe::Result {
         "TickTapDrum",
         options,
         Box::new(move |cc| {
-            #[cfg(windows)]
-            dark_title_bar(cc);
-            #[cfg(not(windows))]
-            let _ = cc;
+            platform::dark_title_bar(cc);
             Ok(Box::new(Host { app }))
         }),
     )
-}
-
-/// Makes the window's title bar dark while the window is still hidden.
-///
-/// The app is dark on every platform, and `dm-ui` asks for a dark title bar on its first frame.
-/// By then Windows has drawn the title bar in the system's app colour. When that is light, the
-/// background stays light and only the text and buttons turn white, until something makes Windows
-/// redraw the frame. Setting the attribute here, before the window first shows, avoids that.
-#[cfg(windows)]
-fn dark_title_bar(cc: &eframe::CreationContext<'_>) {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows_sys::Win32::Graphics::Dwm::{DWMWA_USE_IMMERSIVE_DARK_MODE, DwmSetWindowAttribute};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{
-        SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
-    };
-
-    let Ok(handle) = cc.window_handle() else {
-        return;
-    };
-    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-        return;
-    };
-    let hwnd = handle.hwnd.get() as windows_sys::Win32::Foundation::HWND;
-    let dark: i32 = 1;
-    // SAFETY: `hwnd` is this app's own live window, and `dark` outlives the call, which reads
-    // exactly `size_of::<i32>()` bytes from it.
-    #[allow(unsafe_code)]
-    unsafe {
-        DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
-            (&raw const dark).cast(),
-            size_of::<i32>() as u32,
-        );
-        // Makes Windows recalculate the frame, so the title bar is drawn with the new colours.
-        SetWindowPos(
-            hwnd,
-            std::ptr::null_mut(),
-            0,
-            0,
-            0,
-            0,
-            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
-        );
-    }
 }

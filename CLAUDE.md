@@ -32,6 +32,13 @@ Tasks are in `Taskfile.yml` (`task --list`); BUILDING.md has the setup and the d
 instead of `git checkout -b`. Never edit the main checkout directly. Worktrees live under
 `.claude/worktrees/`, which git ignores.
 
+## Platform code
+
+**Keep code only one platform compiles in files of its own**, never in `#[cfg]` blocks inside
+shared code, and add each such file to the platform lists in `ci.yml`'s "changes" job: pull
+requests run Windows, macOS and iOS only when their own files change. `cfg!()` expressions that
+compile everywhere may stay in shared code. Label a risky change inside shared code `ci:full`.
+
 ## Pull requests
 
 **`master` is protected: changes reach it only through a pull request**, and CI must pass first.

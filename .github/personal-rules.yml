@@ -1,4 +1,4 @@
-version: 0.6.0
+version: 0.10.0
 stage: established
 language: rust
 features: [ci, release, changelog, license, update-check]
