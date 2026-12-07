@@ -356,7 +356,20 @@ apps in debug. A change to documentation only skips the build jobs. `master` is 
 changes reach it only through a pull request, and its last job, "CI result", must pass. That job
 fails if any other job failed and passes when they passed or were skipped.
 
-**`release.yml`** runs when a version tag is pushed. It builds every package and publishes them,
+CI is tiered to save runner time. A pull request runs the Linux checks and the Android build, and
+adds Windows, macOS or iOS only when code of that system's own changed. Pushes to `master`,
+release tags, and changes to the toolchain, the lockfile or the workflows run everything. So
+does a pull request with the label `ci:full`: add it when a change inside shared code could
+break one system and not another. A break the quick tier misses shows on `master`; fix it first.
+
+Code that only one system compiles lives in files of its own, so `ci.yml` can tell which system
+a change affects: `apps/dm-desktop/src/platform/`, `crates/dm-audio/src/aaudio.rs`,
+`crates/dm-midi/src/sender_android.rs` and `crates/dm-midi/src/sender/virtual_*.rs`,
+`crates/dm-ui/src/files/dialog_*.rs`, and the `dm-android` and `dm-ios` crates. Add a new such
+file to the platform lists in `ci.yml`'s "changes" job.
+
+**`release.yml`** runs when a version tag is pushed. It runs the whole of `ci.yml` on the tag,
+then builds every package and publishes them,
 with a `SHA256SUMS.txt` and an `update.json`, as a GitHub release named after the tag:
 
 | System | Files |

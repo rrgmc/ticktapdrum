@@ -1,20 +1,30 @@
-# Checks every push to master and every pull request:
+# Checks every push to master, every pull request, the merge queue's runs, and each release tag
+# (the release workflow calls this one before it publishes):
 #   - the format check and clippy, on Linux;
-#   - the tests, on Linux, Windows and macOS (Linux only on most pull requests; see "changes");
+#   - the tests, on Linux, Windows and macOS;
 #   - a debug build of the Android app;
 #   - a debug build of the iOS app, for the simulator and unsigned for devices;
 #   - the changelog entries in changelog.d/, which must use the known headings.
 # Tests that need a SoundFont (DM_TEST_SF2) or the network skip themselves, since CI has neither.
 #
+# CI is tiered (see "changes"): a pull request tests on Linux and builds Android, and adds Windows,
+# macOS or iOS only when code of that platform's own changed. Pushes to master, the merge queue,
+# release tags, a change to what can break one system and not another (the toolchain, the lockfile,
+# the workflows, line endings), and a pull request with the label ci:full run everything. Code only
+# one platform compiles is kept in files of its own so the path rules can tell; a change inside a
+# shared file that could break one platform should get the label ci:full.
+#
 # A change that touches only documentation (Markdown files, docs/, changelog.d/) or files no build
-# reads (.gitignore, .editorconfig, LICENSE, Taskfile.yml) skips the build jobs. A change only to
-# ports/android/ or tools/android/ builds only Android, and the same for iOS. So does a release's version pull request: the workspace version (Cargo.toml's
-# version and the workspace crates' versions in Cargo.lock) together with the changelog merge
-# (CHANGELOG.md and the deleted entries in changelog.d/), since the release workflow builds the
-# tag. The last job, "CI result", always runs and fails if any job before it failed or was
-# cancelled; skipped jobs count as passed. It is the one check master's branch protection requires.
-# Requiring the jobs themselves does not work: a skipped matrix job reports a single check named
-# "Tests (${{ matrix.os }})", so the per-system names never report and the pull request cannot merge.
+# reads (.gitignore, .editorconfig, LICENSE, Taskfile.yml, the desktop packaging, which only the
+# release runs) skips the build jobs. A change only to ports/android/ or tools/android/ builds only
+# Android, and the same for iOS. So does a release's version pull request: the workspace version
+# (Cargo.toml's version and the workspace crates' versions in Cargo.lock) together with the
+# changelog merge (CHANGELOG.md and the deleted entries in changelog.d/), since the release
+# workflow builds the tag. The last job, "CI result", always runs and fails if any job before it
+# failed or was cancelled; skipped jobs count as passed. It is the one check master's branch
+# protection requires. Requiring the jobs themselves does not work: a skipped matrix job reports a
+# single check named "Tests (${{ matrix.os }})", so the per-system names never report and the pull
+# request cannot merge.
 #
 # The Rust version is the one in rust-toolchain.toml. setup-rust-toolchain reads it, and also
 # caches cargo's build output.
@@ -26,14 +36,23 @@ run-name: ${{ github.event_name == 'pull_request' && format('#{0} {1}', github.e
 on:
   push:
     branches: [master]
+  # labeled/unlabeled: the label ci:full runs every platform.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The merge queue's runs, if the repository turns the queue on; they run every platform.
+  merge_group:
+  # The release runs this workflow on the tag, with every platform, before it publishes.
+  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Every other run has a group of its own: a group
+# keeps one waiting run and cancels the rest, and every run on master must finish.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -49,6 +68,8 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       ios: ${{ steps.diff.outputs.ios }}
       full: ${{ steps.diff.outputs.full }}
+      # The systems the tests run on, as a JSON list; empty (every system) if this job failed.
+      test_os: ${{ steps.diff.outputs.test_os }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,31 +80,49 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.before }}
+          MERGE_BASE: ${{ github.event.merge_group.base_sha }}
+          LABEL_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: |
           out() { for kv in "$@"; do echo "$kv" >> "$GITHUB_OUTPUT"; done; }
+          LINUX='"ubuntu-22.04"'
+          ALL_OS="[$LINUX, \"windows-latest\", \"macos-latest\"]"
+          everything() {
+            out main=true android=true ios=true full=true "test_os=$ALL_OS"
+            exit 0
+          }
+          nothing() {
+            out main=false android=false ios=false full=false "test_os=[$LINUX]"
+            exit 0
+          }
+
+          # The label turns every path rule off.
+          if [ "$LABEL_FULL" = true ]; then
+            echo "The pull request has the label ci:full; building everything."
+            everything
+          fi
 
           # A pull request's checkout is GitHub's test merge commit. Its first parent is the master
           # commit it was merged onto. The event's base.sha is not always that commit: when master
           # moves just as the pull request is opened or updated, it is the older one, and the diff
           # would then include whatever else reached master in between.
-          if [ "$EVENT" = pull_request ]; then
-            BASE=$(git rev-parse HEAD^1)
-          fi
+          case "$EVENT" in
+            pull_request) BASE=$(git rev-parse HEAD^1) ;;
+            merge_group) BASE=$MERGE_BASE ;;
+          esac
 
-          # No usable base (a new branch, or history rewritten): build everything.
+          # No usable base (a new branch, a tag the release runs this for, or history rewritten):
+          # build everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            out main=true android=true ios=true full=true
-            exit 0
+            everything
           fi
           # Files no build reads: documentation (CHANGELOG.md and changelog.d/ count too, so a
           # release's changelog merge leaves only the version files for the check below), the
-          # changelog script (the changelog job always runs), and files only people or local
-          # tools read.
-          code=$(git diff --name-only "$BASE...HEAD" | grep -v -E '\.md$|^docs/|^changelog\.d/|^tools/changelog/|^\.gitignore$|^\.editorconfig$|^LICENSE$|^Taskfile\.yml$|^\.github/personal-rules\.yml$' || true)
+          # changelog script (the changelog job always runs), the desktop packaging (only the
+          # release runs it, and it builds the tag), and files only people or local tools read.
+          code=$(git diff --name-only "$BASE...HEAD" | grep -v -E '\.md$|^docs/|^changelog\.d/|^tools/changelog/|^apps/dm-desktop/packaging/|^\.gitignore$|^\.editorconfig$|^LICENSE$|^Taskfile\.yml$|^\.github/personal-rules\.yml$' || true)
           if [ -z "$code" ]; then
             echo "Only documentation changed; skipping the build jobs."
-            out main=false android=false ios=false full=false
-            exit 0
+            nothing
           fi
 
           # Prints Cargo.toml and Cargo.lock as they are at commit $1, without the workspace
@@ -110,32 +149,50 @@ jobs:
             merge_base=$(git merge-base "$BASE" HEAD)
             if [ "$(without_version "$merge_base")" = "$(without_version HEAD)" ]; then
               echo "Only the workspace version changed; skipping the build jobs."
-              out main=false android=false ios=false full=false
-              exit 0
+              nothing
             fi
           fi
 
           echo "Changed outside the documentation:"
           echo "$code"
 
-          # The Android and iOS projects and their build scripts are read only by their own job.
-          # Everything else, the Rust workspace included (apps/dm-android and apps/dm-ios are
-          # workspace members, linted and tested with the rest), is main code, which every job
-          # builds.
-          has() { echo "$code" | grep -q -E "$1" && echo true || echo false; }
-          android=$(has '^(ports|tools)/android/')
-          ios=$(has '^(ports|tools)/ios/')
-          main=$(echo "$code" | grep -q -v -E '^(ports|tools)/(android|ios)/' && echo true || echo false)
-          [ "$main" = true ] && { android=true; ios=true; }
+          has() { grep -q -E "$1" <<< "$code" && echo true || echo false; }
 
-          # Pull requests test on Linux only. Pushes to master, and changes to what can break one
-          # system and not another (the toolchain, the lockfile, the workflows, line endings), run
-          # every system.
+          # Code only one platform compiles, kept in files of its own. Changing it adds that
+          # platform to a pull request's run. A file two platforms share is on both lines. The
+          # Android and iOS projects and their build scripts are read only by their own job.
+          WINDOWS='^apps/dm-desktop/src/platform/windows\.rs$|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
+          MACOS='^apps/dm-desktop/src/platform/macos\.rs$|^crates/dm-midi/src/sender/virtual_unix\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
+          ANDROID='^(ports|tools)/android/|^apps/dm-android/|^crates/dm-audio/src/aaudio\.rs$|^crates/dm-midi/src/sender_android\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$'
+          IOS='^(ports|tools)/ios/|^apps/dm-ios/|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$'
+
+          # Everything outside the Android and iOS projects, the Rust workspace included
+          # (apps/dm-android and apps/dm-ios are workspace members, linted and tested with the
+          # rest), is main code.
+          main=$(grep -q -v -E '^(ports|tools)/(android|ios)/' <<< "$code" && echo true || echo false)
+
+          # Pull requests run the quick tier. Every other run (master, the merge queue, a release
+          # tag), and changes to what can break one system and not another (the toolchain, the
+          # lockfile, the workflows, line endings), run every system.
           full=$(has '^rust-toolchain\.toml$|^Cargo\.lock$|^\.github/workflows/|^\.gitattributes$')
-          [ "$EVENT" = push ] && full=true
+          [ "$EVENT" != pull_request ] && full=true
 
-          out main="$main" android="$android" ios="$ios" full="$full"
-          echo "main=$main android=$android ios=$ios full=$full"
+          windows=$(has "$WINDOWS")
+          macos=$(has "$MACOS")
+          android=$(has "$ANDROID")
+          ios=$(has "$IOS")
+          # Android builds on Linux, so the quick tier builds it for any change to main code. iOS
+          # needs a macOS runner: only its own code, or a full run.
+          [ "$main" = true ] && android=true
+          [ "$main" = true ] && [ "$full" = true ] && ios=true
+          [ "$full" = true ] && { windows=true; macos=true; }
+
+          os=$LINUX
+          [ "$windows" = true ] && os="$os, \"windows-latest\""
+          [ "$macos" = true ] && os="$os, \"macos-latest\""
+
+          out main="$main" android="$android" ios="$ios" full="$full" "test_os=[$os]"
+          echo "main=$main android=$android ios=$ios full=$full test_os=[$os]"
 
   changelog:
     name: Changelog entries
@@ -178,8 +235,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux only on a pull request, unless the change can break one system and not another.
-        os: ${{ fromJSON(needs.changes.outputs.full == 'false' && '["ubuntu-22.04"]' || '["ubuntu-22.04", "windows-latest", "macos-latest"]') }}
+        # Linux only on a pull request, plus Windows or macOS when their own code changed; every
+        # system on a full run, or when "changes" failed.
+        os: ${{ fromJSON(needs.changes.outputs.test_os || '["ubuntu-22.04", "windows-latest", "macos-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
