@@ -204,42 +204,16 @@ impl Pending {
     }
 }
 
-/// Shows the system's dialog for a pick of `kind`, and returns the chosen path. `name` is the
-/// project's name, which the save dialog suggests.
+// The system's dialog for a pick: `rfd`'s on a desktop, none on a phone. Each lives in a file of
+// its own, so a change to one platform's code touches only that platform's file.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
-pub(crate) fn dialog(kind: PickKind, name: &str) -> Option<PathBuf> {
-    let filter = match kind {
-        PickKind::OpenProject | PickKind::SaveProject => tr!("projects-file-kind-project"),
-        PickKind::ExportMidi => tr!("projects-file-kind-midi"),
-        PickKind::ExportWav => tr!("projects-file-kind-wav"),
-        PickKind::ExportStyle => tr!("projects-file-kind-style"),
-        PickKind::OpenGrooves => tr!("grooves-file-kind"),
-        PickKind::OpenSoundfont => tr!("soundbank-file-kind"),
-    };
-    let extension = extension(kind);
-    let extensions: &[&str] = if kind == PickKind::OpenGrooves {
-        // MIDI files, zips of them, and Yamaha keyboard styles, whose drums become grooves.
-        &[
-            "mid", "midi", "zip", "sty", "prs", "sst", "scp", "fps", "bcs",
-        ]
-    } else {
-        &[extension]
-    };
-    let dialog = rfd::FileDialog::new().add_filter(filter, extensions);
-    if kind.creates() {
-        dialog
-            .set_file_name(format!("{name}.{extension}"))
-            .save_file()
-    } else {
-        dialog.pick_file()
-    }
-}
-
-/// Phones have no system dialog: Android uses the host's picker, iOS the export folder.
+#[path = "files/dialog_desktop.rs"]
+mod dialog;
 #[cfg(any(target_os = "android", target_os = "ios"))]
-pub(crate) fn dialog(_kind: PickKind, _name: &str) -> Option<PathBuf> {
-    None
-}
+#[path = "files/dialog_phone.rs"]
+mod dialog;
+
+pub(crate) use dialog::dialog;
 
 #[cfg(test)]
 mod tests {
