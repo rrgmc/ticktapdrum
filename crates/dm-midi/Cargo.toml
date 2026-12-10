@@ -16,3 +16,4 @@ log = { workspace = true }
 # midir has no Android backend, so on Android the crate builds as a stub that offers no outputs.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 midir = { workspace = true }
+sm-midi-io = { workspace = true }

@@ -1,7 +1,10 @@
 use std::cell::RefCell;
-use std::sync::atomic::AtomicU32;
+use std::fs::{self, File};
+use std::io::{self, Read, Write};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Instant;
 
+use sha2::{Digest, Sha256};
 use zip::write::SimpleFileOptions;
 
 use super::*;
@@ -143,7 +146,8 @@ fn wrong_archive_digest_is_a_mismatch() {
         matches!(
             err,
             BankError::Mismatch {
-                what: "the archive"
+                what: "the archive",
+                ..
             }
         ),
         "{err:?}"
@@ -175,7 +179,8 @@ fn wrong_member_digest_is_a_mismatch() {
         matches!(
             err,
             BankError::Mismatch {
-                what: "the bank file"
+                what: "the bank file",
+                ..
             }
         ),
         "{err:?}"
@@ -595,7 +600,7 @@ fn installs_real_bank_from_local_archive() {
 #[test]
 #[ignore = "uses the network"]
 fn reaches_real_bank_address() {
-    let response = agent()
+    let response = sm_bank::http_agent(Some(USER_AGENT))
         .get(COLOMBO.url)
         .header("Range", "bytes=0-1023")
         .call()

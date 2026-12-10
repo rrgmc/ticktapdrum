@@ -139,7 +139,7 @@ impl Failure {
 fn bank_error(error: &BankError) -> String {
     match error {
         BankError::Download(detail) => tr!("bank-error-download", detail = detail.as_str()),
-        BankError::Mismatch { what } => match *what {
+        BankError::Mismatch { what, .. } => match *what {
             "the bank file" => tr!("bank-error-mismatch-bank-file"),
             _ => tr!("bank-error-mismatch-archive"),
         },

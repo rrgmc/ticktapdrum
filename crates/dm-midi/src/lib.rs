@@ -30,8 +30,6 @@ use dm_audio::{LiveHits, MidiEvent, MidiEvents};
 #[cfg_attr(target_os = "android", allow(dead_code))]
 mod input;
 #[cfg_attr(target_os = "android", allow(dead_code))]
-mod liveness;
-#[cfg_attr(target_os = "android", allow(dead_code))]
 mod schedule;
 #[cfg(not(target_os = "android"))]
 mod sender;

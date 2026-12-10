@@ -183,8 +183,8 @@ Deleting a pattern is a separate, explicit command.
 
 #### How the bank is downloaded
 
-The app downloads an unchanged copy of the author's archive, hosted on a release of this
-repository. It is byte for byte the copy karaokemachine uses. The author replaces the file at its
+The app downloads an unchanged copy of the author's archive, hosted on a `songmachine-lib` release
+(shared with karaokemachine). It is byte for byte the copy karaokemachine uses. The author replaces the file at its
 original SourceForge address with each new version, which would break a pinned digest. The copy
 keeps one version at one address.
 
@@ -456,17 +456,20 @@ What milestone 8 found on the Android phone (1080 by 2340 pixels, 360 by 780 poi
 
 ## Technology
 
-### What comes from karaokemachine
+### What comes from karaokemachine and `songmachine-lib`
 
-karaokemachine already plays SoundFonts on every target platform. This app reuses its **building
-blocks**, not its crates.
+karaokemachine already plays SoundFonts on every target platform. Shared audio, bank, and MIDI I/O
+building blocks now live in `songmachine-lib`, which this app depends on alongside the lower-level
+audio crates:
 
 | Reused | Purpose |
 |---|---|
 | `rustysynth` (the fork karaokemachine uses) | Turns notes into sound using a SoundFont. |
-| `cpal` | Sends sound to the audio device on every platform. |
+| `cpal` and `sm-audio-out` | Sends sound to the audio device on every platform, with shared default-device resolution and sample-format conversion. |
+| `sm-bank` | Downloads, verifies, and installs the pinned SoundFont archive. |
+| `sm-midi-io` | MIDI port enumeration/opening and Active Sensing liveness tracking. |
 | `rtrb` | A lock-free queue that carries commands from the interface to the audio thread. |
-| The audio-thread rules from `km-audio` | Render in 64-sample blocks, never allocate memory in the audio callback, take commands only through the queue. |
+| The audio-thread rules from `sm-audio-out` | Render in 64-sample blocks, never allocate memory in the audio callback, take commands only through the queue. |
 
 The `km-audio` crate itself is not reused. It depends on karaokemachine's song, queue and fix
 crates, and its sequencer plays MIDI files: seeking, lyrics, transpose, tempo maps. A step
