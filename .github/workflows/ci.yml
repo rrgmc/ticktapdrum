@@ -29,9 +29,12 @@
 # The Rust version is the one in rust-toolchain.toml. setup-rust-toolchain reads it, and also
 # caches cargo's build output.
 name: CI
-# A pull request's run is titled "#<number> <title>". A push keeps GitHub's default title, the
+# A pull request's run is titled "PR #<number>: <title>". A push keeps GitHub's default title, the
 # commit message, because an empty run-name falls back to it.
-run-name: ${{ github.event_name == 'pull_request' && format('#{0} {1}', github.event.pull_request.number, github.event.pull_request.title) || '' }}
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+  || '' }}
 
 on:
   push:
@@ -163,7 +166,7 @@ jobs:
           # Android and iOS projects and their build scripts are read only by their own job.
           WINDOWS='^apps/dm-desktop/src/platform/windows\.rs$|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
           MACOS='^apps/dm-desktop/src/platform/macos\.rs$|^crates/dm-midi/src/sender/virtual_unix\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
-          ANDROID='^(ports|tools)/android/|^apps/dm-android/|^crates/dm-audio/src/aaudio\.rs$|^crates/dm-midi/src/sender_android\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$'
+          ANDROID='^(ports|tools)/android/|^apps/dm-android/|^crates/dm-audio/src/aaudio\.rs$|^crates/dm-midi/src/sender_android\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$|^crates/dm-ui/src/i18n/system_android\.rs$'
           IOS='^(ports|tools)/ios/|^apps/dm-ios/|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$'
 
           # Everything outside the Android and iOS projects, the Rust workspace included

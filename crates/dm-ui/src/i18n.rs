@@ -27,19 +27,17 @@ pub(crate) fn best_match(tag: &str) -> Option<Locale> {
     Locale::best_match(&tag.to_ascii_lowercase())
 }
 
-/// The first of the system's preferred languages that the interface is translated into.
-/// Android has no reliable way to ask from here; its host passes the activity's language to
-/// [`DrumApp::with_system_locale`](crate::DrumApp::with_system_locale) instead.
-pub(crate) fn system_language() -> Option<Locale> {
-    #[cfg(not(target_os = "android"))]
-    {
-        sys_locale::get_locales().find_map(|tag| best_match(&tag))
-    }
-    #[cfg(target_os = "android")]
-    {
-        None
-    }
-}
+// The system's preferred language: `sys-locale`'s list everywhere but Android, which leaves it to
+// its host. Each lives in a file of its own, so a change to one platform's code touches only that
+// platform's file.
+#[cfg(not(target_os = "android"))]
+#[path = "i18n/system_other.rs"]
+mod system;
+#[cfg(target_os = "android")]
+#[path = "i18n/system_android.rs"]
+mod system;
+
+pub(crate) use system::system_language;
 
 /// The language text is shown in, as an index into [`Locale::ALL`].
 static CURRENT: AtomicU8 = AtomicU8::new(0);
