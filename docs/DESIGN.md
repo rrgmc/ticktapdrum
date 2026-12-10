@@ -356,7 +356,7 @@ the beat.
   first letter no pattern has. A saved file still names patterns by letter, and loading puts
   each pattern in its letter's slot. Checked on the Android emulator by screenshot: renaming A
   to B swapped the two in the tiles and in the song, and Undo brought them back.
-- **Two kinds of pop-up, both from egui 0.37 itself.** A small pop-up opens under its button
+- **Two kinds of pop-up, both from egui itself.** A small pop-up opens under its button
   (`egui::Popup`): patterns, bars, tempo, a row's settings. A larger dialog sits in the middle
   of the screen over a dimmed grid (`egui::Modal`): Sound kits, Add instrument, and the menu's Save as, Open,
   Load default style, Export and (when the strip has no room) Tempo. Both kinds close with a tap outside them, scroll when
@@ -678,8 +678,8 @@ to SDL3 and the family's mobile glue, and the winit workarounds go. What it rest
 adapter. As found on 2026-12-10:
 
 - **The one to use is `egui-sdl3` from [mxmgorin/egui-sdl](https://github.com/mxmgorin/egui-sdl)**,
-  a workspace with `egui-sdl2`, `egui-sdl3` and a shared `egui-sdl-core`. It is on egui 0.37 and
-  `sdl3` 0.23, the versions this app and `songmachine-lib` pin, and is MIT or Apache-2.0. Its
+  a workspace with `egui-sdl2`, `egui-sdl3` and a shared `egui-sdl-core`. It is on egui 0.37 (the
+  app moved to 0.38 the same day) and `sdl3` 0.23, the version `songmachine-lib` pins, and is MIT or Apache-2.0. Its
   maintainer ships `egui-sdl2` in a gamepad-first browser (retsurf) that runs on Android and
   small handhelds, and `egui-sdl2` has had about 15 releases since mid-2026 (0.13.0 on
   2026-11-26, about 5,000 downloads).

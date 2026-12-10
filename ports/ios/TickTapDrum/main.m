@@ -20,13 +20,15 @@
 static UIWindowScene *dm_scene = nil;
 static UIWindow *dm_window = nil;
 
-// winit 0.30 reports the safe area as the window's inner size on iOS. eframe 0.37 sizes its
+// winit 0.30 reports the safe area as the window's inner size on iOS. eframe 0.37 sized its
 // drawing surface to that inner size, while egui lays out the whole window (its outer size), so
 // the picture was stretched over the full screen and every tap landed off target: by an eighth
 // of the height on an iPhone with a Dynamic Island. winit's window class is told there are no
 // insets, so both sizes are the full window. The app keeps clear of the notch and the home
 // indicator itself, with the real insets from dm_ios_safe_area. Only winit's own UIWindow
-// subclass changes, never UIWindow.
+// subclass changes, never UIWindow. eframe 0.38 sizes the surface right, but this also keeps
+// egui-winit from reporting the insets, which egui would then leave clear on top of the app's
+// own padding; see docs/upstream-fixes.md, entry 2.
 static UIEdgeInsets (*dm_real_insets)(id, SEL) = NULL;
 
 static UIEdgeInsets dm_no_insets(id self, SEL cmd) {

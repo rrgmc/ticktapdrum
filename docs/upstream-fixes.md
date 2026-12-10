@@ -11,7 +11,8 @@ Each entry says:
 - **Problem:** what goes wrong, and how it shows.
 - **Our workaround:** what this repository does instead, and where.
 - **Upstream fix:** what the library could change.
-- **Upstream status:** existing issues and pull requests, as of 2026-11-19.
+- **Upstream status:** existing issues and pull requests, as of 2026-11-19 unless an entry gives
+  a later date.
 
 ## 1. winit: no scene lifecycle on iOS
 
@@ -27,7 +28,7 @@ Each entry says:
   of its own, windows created with `initWithWindowScene:`, and `Resumed` or
   `can_create_surfaces` sent once a scene connects. winit's next major version (0.31) is
   reworking the iOS backend; check whether it already does this before writing a patch. A
-  backport to 0.30 would let eframe 0.37 apps run unchanged.
+  backport to 0.30 would let eframe apps run unchanged: eframe 0.38 still uses winit 0.30.13.
 - **Upstream status:** open. Issue
   [winit#4224](https://github.com/rust-windowing/winit/issues/4224) tracks it, and a comment
   there reports that the iOS 27.2 SDK refuses to launch such apps. PR
@@ -36,12 +37,14 @@ Each entry says:
   scene connects, and its windows are attached to that scene, with no scene delegate needed.
   The author keeps a 0.30.13 backport on a branch but has not opened a PR against `v0.30.x`.
   Once eframe uses a winit with this change, the scene delegate in `main.m` and
-  `dm_ios_attach_view` may no longer be needed.
+  `dm_ios_attach_view` may no longer be needed. As of 2026-12-10 both are still open, a Slint
+  maintainer has said on the issue that they will open a fix, and egui's port to winit 0.31
+  ([egui#7731](https://github.com/emilk/egui/pull/7731)) is still a draft.
 
 ## 2. eframe and winit: drawing surface the size of the safe area
 
 - **Where:** winit 0.30.13, `Window::inner_size` on iOS (`src/platform_impl/ios/window.rs`),
-  which returns the safe area; eframe 0.37.0, `src/native/wgpu_integration.rs`, which sizes the
+  which returns the safe area; eframe 0.37.0, `src/native/wgpu_integration.rs`, which sized the
   wgpu surface from `window.inner_size()`; egui-winit 0.37.0, `screen_size_in_pixels`, which
   uses `outer_size()` on iOS.
 - **Problem:** egui lays out the whole window, but the surface is only as tall as the safe area.
@@ -57,15 +60,22 @@ Each entry says:
   rectangle, `outer_size()` on iOS. That is a one-line change in the `Resized` handler and in
   surface creation. In the longer term, winit 0.31's separate `surface_size` and `safe_area`
   remove the ambiguity.
-- **Upstream status:** fixed, not yet released. PR
-  [egui#8840](https://github.com/emilk/egui/pull/8840), merged on 2026-11-09, sizes the surface
-  from `outer_size()` on iOS, both when it is created and on `Resized`. The latest release,
-  0.37.0, predates it. After upgrading to a release that includes it, drop the `safeAreaInsets`
-  override in `main.m`; keep passing the insets to `DrumApp::set_padding`.
+- **Upstream status:** fixed in eframe 0.38.0 (2026-12-01), which the app uses. PR
+  [egui#8840](https://github.com/emilk/egui/pull/8840) sizes the surface from `outer_size()` on
+  iOS, both when it is created and on `Resized`.
+- **The override stays for now** (2026-12-10). It hides the insets from egui-winit as well, and
+  egui 0.38 subtracts the insets egui-winit reports (the key window's `safeAreaInsets`) from
+  `Context::content_rect`, which the root panel fills. Without the override egui would keep
+  clear of the notch and the home indicator, and `DrumApp::set_padding` would add the same
+  room again. Removing it therefore also means padding only for what egui does not cover: the
+  root view's insets, the corner-adapted region (entry 4) and the 8-point margin, less the
+  window's insets. That needs checking on a device or simulator with a notch, and with the
+  iPadOS window controls, which needs a Mac.
 
 ## 3. egui-wgpu: device limits the iOS simulator does not offer
 
-- **Where:** egui-wgpu 0.37.0, `WgpuSetupCreateNew::without_display_handle` in `src/setup.rs`.
+- **Where:** egui-wgpu 0.37.0 and 0.38.0, `WgpuSetupCreateNew::without_display_handle` in
+  `src/setup.rs`.
 - **Problem:** the default device descriptor asks for `wgpu::Limits::default()`, the full
   WebGPU limits. The iOS simulator's Metal device offers 15 inter-stage shader variables where
   WebGPU asks for 16. The device request fails, and eframe exits before the first frame with
@@ -83,7 +93,7 @@ Each entry says:
 
 ## 4. egui-winit: safe area read from the key window only
 
-- **Where:** egui-winit 0.37.0, `src/safe_area.rs`.
+- **Where:** egui-winit 0.37.0 and 0.38.0, `src/safe_area.rs`.
 - **Problem:** the insets come from the key window of the first foreground scene, and they
   ignore the window controls that iPadOS 26 and later draws in the top-left corner of an app
   running in a resizable window. Those controls covered the app's Play button.
@@ -115,7 +125,9 @@ Each entry says:
   eframe then needs to return from `run_native` cleanly, so the host can exit or wait for the
   next activity.
 - **Upstream status:** not confirmed as of 2026-11-19. One search found no winit issue for this
-  case. A reproduction of a related reopen bug, with GameActivity, is at
+  case. On 2026-12-10 winit's `master` (`winit-android/src/event_loop.rs`) still only logs the
+  same "TODO: forward onDestroy" message, so the workaround's match still holds; it also still
+  ignores `InsetsChanged`, so the host keeps reading the insets through JNI. A reproduction of a related reopen bug, with GameActivity, is at
   [SnowyCoder/winit-bug-reopen-example](https://github.com/SnowyCoder/winit-bug-reopen-example).
 
 ## Not upstream, but related
