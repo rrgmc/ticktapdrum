@@ -130,7 +130,7 @@ impl Handle {
         let thread = match thread {
             Ok(thread) => Some(thread),
             Err(e) => {
-                log::error!("MIDI out: could not start the sender thread: {e}");
+                tracing::error!("MIDI out: could not start the sender thread: {e}");
                 *status.lock().unwrap_or_else(PoisonError::into_inner) =
                     MidiStatus::Failed(e.to_string());
                 None
@@ -234,7 +234,7 @@ impl Drop for Handle {
         if let Some(thread) = self.thread.take()
             && thread.join().is_err()
         {
-            log::error!("MIDI out: the sender thread panicked");
+            tracing::error!("MIDI out: the sender thread panicked");
         }
     }
 }
@@ -244,7 +244,7 @@ pub(crate) fn outputs() -> Vec<String> {
     let names = match sm_midi_io::ports::list_outputs(CLIENT_NAME) {
         Ok(names) => names,
         Err(e) => {
-            log::warn!("MIDI out: cannot list the outputs: {e}");
+            tracing::warn!("MIDI out: cannot list the outputs: {e}");
             Vec::new()
         }
     };
@@ -259,7 +259,7 @@ pub(crate) fn inputs() -> Vec<String> {
             .filter(|name| VIRTUAL != Some(name.as_str()))
             .collect(),
         Err(e) => {
-            log::warn!("MIDI in: cannot list the inputs: {e}");
+            tracing::warn!("MIDI in: cannot list the inputs: {e}");
             Vec::new()
         }
     };
@@ -380,7 +380,7 @@ impl Listener {
         if let Some(hits) = hits.as_mut()
             && hits.push(hit).is_err()
         {
-            log::debug!("MIDI in: the hit queue is full; dropped key {}", hit.key);
+            tracing::debug!("MIDI in: the hit queue is full; dropped key {}", hit.key);
         }
     }
 }
@@ -543,11 +543,11 @@ impl Worker {
         let mut current = self.status.lock().unwrap_or_else(PoisonError::into_inner);
         if *current != status {
             match &status {
-                MidiStatus::Off => log::info!("MIDI out: off"),
-                MidiStatus::Connected => log::info!("MIDI out: connected to {:?}", self.wanted),
-                MidiStatus::Missing => log::info!("MIDI out: {:?} is not there", self.wanted),
+                MidiStatus::Off => tracing::info!("MIDI out: off"),
+                MidiStatus::Connected => tracing::info!("MIDI out: connected to {:?}", self.wanted),
+                MidiStatus::Missing => tracing::info!("MIDI out: {:?} is not there", self.wanted),
                 MidiStatus::Failed(reason) => {
-                    log::warn!("MIDI out: cannot open {:?}: {reason}", self.wanted)
+                    tracing::warn!("MIDI out: cannot open {:?}: {reason}", self.wanted)
                 }
             }
             *current = status;
@@ -597,7 +597,7 @@ impl Worker {
             if !wanted {
                 self.close_note_input();
             } else if open && !input_listed(&mut self.input_lister, &note_input.name) {
-                log::info!("MIDI in: {:?} is gone", note_input.name);
+                tracing::info!("MIDI in: {:?} is gone", note_input.name);
                 self.close_note_input();
             }
         }
@@ -645,11 +645,11 @@ impl Worker {
                 _ => self.wanted.as_deref(),
             };
             match &status {
-                MidiStatus::Off => log::info!("MIDI in: off"),
-                MidiStatus::Connected => log::info!("MIDI in: listening to {name:?}"),
-                MidiStatus::Missing => log::info!("MIDI in: {name:?} is not there"),
+                MidiStatus::Off => tracing::info!("MIDI in: off"),
+                MidiStatus::Connected => tracing::info!("MIDI in: listening to {name:?}"),
+                MidiStatus::Missing => tracing::info!("MIDI in: {name:?} is not there"),
                 MidiStatus::Failed(reason) => {
-                    log::warn!("MIDI in: cannot open {name:?}: {reason}")
+                    tracing::warn!("MIDI in: cannot open {name:?}: {reason}")
                 }
             }
             *current = status;
@@ -733,7 +733,7 @@ impl Worker {
     fn silence(&mut self, connection: &mut MidiOutputConnection) {
         for message in self.sounding.silence() {
             if let Err(e) = connection.send(&message) {
-                log::warn!("MIDI out: could not silence the output: {e}");
+                tracing::warn!("MIDI out: could not silence the output: {e}");
                 break;
             }
         }
@@ -773,13 +773,13 @@ impl Worker {
         };
         match sm_midi_io::ports::open_input(CLIENT_NAME, name, Ignore::None, callback, ()) {
             Ok(Some(connection)) => {
-                log::debug!("MIDI out: listening to {name:?}");
+                tracing::debug!("MIDI out: listening to {name:?}");
                 self.input = Some(connection);
                 self.input_id = id;
             }
-            Ok(None) => log::debug!("MIDI out: no input named {name:?}"),
+            Ok(None) => tracing::debug!("MIDI out: no input named {name:?}"),
             Err(e) => {
-                log::debug!("MIDI out: cannot open the input {name:?}: {e}");
+                tracing::debug!("MIDI out: cannot open the input {name:?}: {e}");
                 self.input_fault = Some(e);
             }
         }
@@ -800,7 +800,7 @@ impl Worker {
     fn keep_watch(&mut self) {
         if let Some(at) = self.heard.take_sensing() {
             if self.watch.presence(at) == Presence::Unknown {
-                log::info!("MIDI out: {:?} sends Active Sensing", self.wanted);
+                tracing::info!("MIDI out: {:?} sends Active Sensing", self.wanted);
             }
             self.watch.heard(at);
         }
@@ -819,7 +819,7 @@ impl Worker {
             return;
         };
         if check && self.input.is_some() && !self.input_listed(&name) {
-            log::debug!("MIDI out: the input {name:?} is gone");
+            tracing::debug!("MIDI out: the input {name:?} is gone");
             self.close_input();
         }
         match self.watch.action(self.connection.is_some(), check, now) {
@@ -830,7 +830,7 @@ impl Worker {
                 }
             }
             Verdict::Drop => {
-                log::info!("MIDI out: no Active Sensing from {name:?}; it seems switched off");
+                tracing::info!("MIDI out: no Active Sensing from {name:?}; it seems switched off");
                 self.lose_connection();
             }
             Verdict::Open => self.connect(),
@@ -866,7 +866,7 @@ impl Worker {
     fn take_events(&mut self) {
         while let Ok(event) = self.events.pop() {
             if self.connection.is_some() && !self.pending.push(event) {
-                log::warn!("MIDI out: too many messages waiting; dropped one");
+                tracing::warn!("MIDI out: too many messages waiting; dropped one");
             }
         }
     }
@@ -880,7 +880,7 @@ impl Worker {
         let now = Instant::now();
         while let Some(event) = self.pending.pop_due(now) {
             if !should_send(&event, now, &self.sounding) {
-                log::debug!("MIDI out: dropped a message that was too late");
+                tracing::debug!("MIDI out: dropped a message that was too late");
                 continue;
             }
             let message = event.message();
@@ -893,7 +893,7 @@ impl Worker {
                     }
                 }
                 Err(e) => {
-                    log::warn!("MIDI out: send failed: {e}");
+                    tracing::warn!("MIDI out: send failed: {e}");
                     self.lose_connection();
                     return;
                 }
@@ -910,11 +910,11 @@ impl Worker {
         self.next_check = Instant::now() + PORT_CHECK;
         let status = match result {
             Ok(name) => {
-                log::info!("style transfer: saved {name}");
+                tracing::info!("style transfer: saved {name}");
                 TransferStatus::Done(name)
             }
             Err(e) => {
-                log::warn!("style transfer failed: {e:?}");
+                tracing::warn!("style transfer failed: {e:?}");
                 TransferStatus::Failed(e)
             }
         };
@@ -937,7 +937,7 @@ impl Worker {
         if self.input.is_none() {
             return Err(TransferError::NoInput);
         }
-        log::info!(
+        tracing::info!(
             "style transfer: {} ({} bytes) to {name:?}",
             job.name,
             job.data.len()
@@ -993,12 +993,12 @@ impl Worker {
 impl Link for Worker {
     fn request(&mut self, message: &[u8]) -> Result<Vec<u8>, Fault> {
         while self.replies.try_recv().is_ok() {}
-        log::trace!("style transfer >> {}", show(message));
+        tracing::trace!("style transfer >> {}", show(message));
         let Some(connection) = self.connection.as_mut() else {
             return Err(Fault::SendFailed("the output is closed".to_owned()));
         };
         if let Err(e) = connection.send(message) {
-            log::warn!("MIDI out: send failed: {e}");
+            tracing::warn!("MIDI out: send failed: {e}");
             self.lose_connection();
             return Err(Fault::SendFailed(e.to_string()));
         }
@@ -1010,7 +1010,7 @@ impl Link for Worker {
         loop {
             let now = Instant::now();
             if now >= deadline {
-                log::trace!("style transfer: no reply");
+                tracing::trace!("style transfer: no reply");
                 return Err(Fault::NoReply);
             }
             match self
@@ -1018,7 +1018,7 @@ impl Link for Worker {
                 .recv_timeout((deadline - now).min(TRANSFER_POLL))
             {
                 Ok(reply) => {
-                    log::trace!("style transfer << {}", show(&reply));
+                    tracing::trace!("style transfer << {}", show(&reply));
                     return Ok(reply);
                 }
                 // The thread holds a sender, so the channel never disconnects.

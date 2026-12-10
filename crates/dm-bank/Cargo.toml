@@ -11,7 +11,7 @@ publish.workspace = true
 sm-bank = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }
-log = { workspace = true }
+tracing = { workspace = true }
 
 [dev-dependencies]
 zip = { workspace = true }

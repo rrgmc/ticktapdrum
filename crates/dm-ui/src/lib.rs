@@ -341,7 +341,7 @@ impl DrumApp {
     pub(crate) fn set_language_choice(&mut self, choice: Option<i18n::Language>) {
         self.language_choice = choice;
         if let Err(e) = self.store.set_language(choice) {
-            log::warn!("could not keep the language setting: {e}");
+            tracing::warn!("could not keep the language setting: {e}");
         }
         self.apply_language();
         self.message = None;
@@ -693,7 +693,7 @@ impl DrumApp {
         if let Some(since) = self.unsaved_since {
             if now - since >= AUTOSAVE_DELAY || !focused {
                 if let Err(e) = self.store.autosave(&self.stamped(), self.name.as_deref()) {
-                    log::warn!("autosave failed: {e}");
+                    tracing::warn!("autosave failed: {e}");
                 }
                 self.unsaved_since = None;
             } else {
@@ -1176,7 +1176,7 @@ impl DrumApp {
                 strip::StripEvent::MidiIn => {
                     let on = !self.midi.input();
                     if let Err(e) = self.store.set_midi_input(on) {
-                        log::warn!("could not keep the MIDI input setting: {e}");
+                        tracing::warn!("could not keep the MIDI input setting: {e}");
                     }
                     self.midi.set_input(on);
                     // Turning the input off ends the take, without the line about a keyboard
@@ -1220,7 +1220,7 @@ impl DrumApp {
                 }
                 menu::MenuEvent::MidiOutput(choice) => {
                     if let Err(e) = self.store.set_midi_output(choice.as_deref()) {
-                        log::warn!("could not keep the MIDI output setting: {e}");
+                        tracing::warn!("could not keep the MIDI output setting: {e}");
                     }
                     self.midi.choose(choice);
                 }
@@ -1231,7 +1231,7 @@ impl DrumApp {
                 }
                 menu::MenuEvent::MidiInput(device) => {
                     if let Err(e) = self.store.set_midi_input_device(device.as_deref()) {
-                        log::warn!("could not keep the MIDI input device setting: {e}");
+                        tracing::warn!("could not keep the MIDI input device setting: {e}");
                     }
                     self.midi.choose_input(device);
                     // A take on the old input ends here, without the line about a device that
@@ -1241,14 +1241,14 @@ impl DrumApp {
                 menu::MenuEvent::MidiVolume { percent, keep } => {
                     self.midi.set_volume(engine, percent);
                     if keep && let Err(e) = self.store.set_midi_volume(percent) {
-                        log::warn!("could not keep the MIDI volume setting: {e}");
+                        tracing::warn!("could not keep the MIDI volume setting: {e}");
                     }
                 }
                 menu::MenuEvent::SoundVolume { percent, keep } => {
                     self.volume = percent;
                     engine.set_volume(volume_gain(percent));
                     if keep && let Err(e) = self.store.set_sound_volume(percent) {
-                        log::warn!("could not keep the sound volume setting: {e}");
+                        tracing::warn!("could not keep the sound volume setting: {e}");
                     }
                 }
                 menu::MenuEvent::Language(choice) => {
@@ -1271,7 +1271,7 @@ impl DrumApp {
                         ..self.store.update_state()
                     };
                     if let Err(e) = self.store.set_update_state(&state) {
-                        log::warn!("could not keep the update check setting: {e}");
+                        tracing::warn!("could not keep the update check setting: {e}");
                     }
                 }
                 menu::MenuEvent::CheckForUpdates => {
@@ -1603,7 +1603,7 @@ impl DrumApp {
                 ProjectEvent::KeyNames(on) => {
                     self.key_names = on;
                     if let Err(e) = self.store.set_key_names(on) {
-                        log::warn!("the keyboard notes setting was not saved: {e}");
+                        tracing::warn!("the keyboard notes setting was not saved: {e}");
                     }
                 }
                 ProjectEvent::Landscape(on) => {
@@ -1611,7 +1611,7 @@ impl DrumApp {
                         lock(on);
                     }
                     if let Err(e) = self.store.set_landscape(on) {
-                        log::warn!("the landscape setting was not saved: {e}");
+                        tracing::warn!("the landscape setting was not saved: {e}");
                     }
                 }
                 ProjectEvent::PasteTab(text, options) => self.paste_tab(engine, &text, options),
@@ -1631,13 +1631,13 @@ impl DrumApp {
                 ProjectEvent::BarLine(on) => {
                     self.bar_line = Some(on);
                     if let Err(e) = self.store.set_bar_strip(on) {
-                        log::warn!("the bar strip setting was not saved: {e}");
+                        tracing::warn!("the bar strip setting was not saved: {e}");
                     }
                 }
                 ProjectEvent::RowLabels(labels) => {
                     self.row_labels = labels;
                     if let Err(e) = self.store.set_row_labels(labels) {
-                        log::warn!("the row labels setting was not saved: {e}");
+                        tracing::warn!("the row labels setting was not saved: {e}");
                     }
                 }
             }
@@ -1681,7 +1681,7 @@ impl DrumApp {
                 if let Some(dir) = path.parent()
                     && let Err(e) = std::fs::create_dir_all(dir)
                 {
-                    log::warn!("could not create the export folder: {e}");
+                    tracing::warn!("could not create the export folder: {e}");
                     return;
                 }
                 path
@@ -1712,7 +1712,7 @@ impl DrumApp {
                 midi::TransferError::NotConnected => tr!("projects-style-send-not-connected"),
                 midi::TransferError::NoInput => tr!("projects-style-send-no-input"),
                 midi::TransferError::Refused(detail) => {
-                    log::warn!("Send to keyboard: {detail}");
+                    tracing::warn!("Send to keyboard: {detail}");
                     tr!("projects-style-send-refused")
                 }
             },
@@ -1915,7 +1915,7 @@ impl DrumApp {
             return;
         }
         if let Err(e) = self.store.set_soundfont(choice.as_deref()) {
-            log::warn!("could not keep the sound bank setting: {e}");
+            tracing::warn!("could not keep the sound bank setting: {e}");
         }
         self.bank_choice = choice;
     }
@@ -2035,7 +2035,7 @@ impl DrumApp {
     }
 
     fn play(&mut self, engine: &mut Engine) {
-        log::info!(
+        tracing::info!(
             "play: output latency {} frames at {} Hz",
             engine.output_latency_frames(),
             engine.sample_rate()
@@ -2068,7 +2068,7 @@ impl DrumApp {
                 let text = tr!("sounds-max-rows", count = dm_project::MAX_ROWS);
                 self.notice = Some((text, now + NOTICE_SECONDS));
             }
-            Err(refused) => log::info!("refused: {refused:?}"),
+            Err(refused) => tracing::info!("refused: {refused:?}"),
         }
     }
 
@@ -2131,7 +2131,7 @@ impl DrumApp {
                 step,
             ) {
                 Ok(changes) => apply(engine, changes),
-                Err(refused) => log::info!("recording refused: {refused:?}"),
+                Err(refused) => tracing::info!("recording refused: {refused:?}"),
             }
         }
         if self.project != before {
@@ -2472,7 +2472,7 @@ impl DrumApp {
     fn finish(&mut self, engine: &mut Engine, result: Result<Vec<Change>, dm_project::Refused>) {
         match result {
             Ok(changes) => apply(engine, changes),
-            Err(refused) => log::info!("refused: {refused:?}"),
+            Err(refused) => tracing::info!("refused: {refused:?}"),
         }
     }
 }

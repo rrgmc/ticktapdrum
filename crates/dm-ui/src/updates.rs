@@ -122,7 +122,7 @@ impl Updates {
         if result.state != store.update_state()
             && let Err(e) = store.set_update_state(&result.state)
         {
-            log::warn!("could not keep the update check's state: {e}");
+            tracing::warn!("could not keep the update check's state: {e}");
         }
         match result.outcome {
             Outcome::UpdateAvailable(update) => {
@@ -207,7 +207,7 @@ impl Updates {
                 ..store.update_state()
             };
             if let Err(e) = store.set_update_state(&state) {
-                log::warn!("could not keep the skipped version: {e}");
+                tracing::warn!("could not keep the skipped version: {e}");
             }
         }
     }

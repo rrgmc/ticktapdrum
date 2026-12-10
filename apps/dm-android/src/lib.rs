@@ -11,6 +11,7 @@ mod share;
 
 #[cfg(target_os = "android")]
 mod android {
+    use std::io::Write;
     use std::path::PathBuf;
 
     use eframe::egui;
@@ -39,7 +40,7 @@ mod android {
         match resources_locale(app) {
             Ok(tag) if !tag.is_empty() && tag != "und" => return Some(tag),
             Ok(_) => {}
-            Err(e) => log::warn!("could not read the language from the resources: {e}"),
+            Err(e) => tracing::warn!("could not read the language from the resources: {e}"),
         }
         let config = app.config();
         let language = config.language()?;
@@ -115,7 +116,7 @@ mod android {
                 && let Some(tag) = activity_locale(&self.android)
                 && self.locale.as_ref() != Some(&tag)
             {
-                log::info!("the system language changed to {tag}");
+                tracing::info!("the system language changed to {tag}");
                 self.app.set_system_locale(&tag);
                 self.locale = Some(tag);
             }
@@ -144,7 +145,7 @@ mod android {
     fn wgpu_options() -> eframe::egui_wgpu::WgpuConfiguration {
         let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();
         if has_emulator_vulkan() {
-            log::info!("the Vulkan driver is the emulator's, rendering with OpenGL ES");
+            tracing::info!("the Vulkan driver is the emulator's, rendering with OpenGL ES");
             setup.instance_descriptor.backends = wgpu::Backends::GL;
         }
         eframe::egui_wgpu::WgpuConfiguration {
@@ -309,7 +310,7 @@ mod android {
         match result {
             Ok(px) => px,
             Err(e) => {
-                log::warn!("could not read the screen insets: {e}");
+                tracing::warn!("could not read the screen insets: {e}");
                 None
             }
         }
@@ -330,11 +331,11 @@ mod android {
             Ok(())
         });
         match result {
-            Ok(()) => log::info!(
+            Ok(()) => tracing::info!(
                 "orientation: landscape lock {}",
                 if on { "on" } else { "off" }
             ),
-            Err(e) => log::warn!("could not set the orientation: {e}"),
+            Err(e) => tracing::warn!("could not set the orientation: {e}"),
         }
     }
 
@@ -346,7 +347,7 @@ mod android {
     /// reading on the same thread. The call never returned, and Android reported the app as not
     /// responding.
     fn keep_awake(app: &AndroidApp, on: bool) {
-        log::info!("keep the screen on: {on}");
+        tracing::info!("keep the screen on: {on}");
         let result = with_activity(app, |env, activity| {
             env.call_method(
                 activity,
@@ -357,7 +358,7 @@ mod android {
             Ok(())
         });
         if let Err(e) = result {
-            log::warn!("could not keep the screen on: {e}");
+            tracing::warn!("could not keep the screen on: {e}");
         }
     }
 
@@ -374,11 +375,14 @@ mod android {
             Ok(())
         });
         if let Err(e) = result {
-            log::warn!("could not move to the background: {e}");
+            tracing::warn!("could not move to the background: {e}");
         }
     }
 
-    /// Sends `log` output to logcat, and ends the process when Android destroys the activity.
+    /// The tag every logcat line carries, as `adb logcat -s ticktapdrum` filters on.
+    const LOG_TAG: &std::ffi::CStr = c"ticktapdrum";
+
+    /// Ends the process when Android destroys the activity.
     ///
     /// winit 0.30 ignores the activity's destruction: it only logs "TODO: forward onDestroy
     /// notification to application". Meanwhile android-activity holds Android's main thread
@@ -386,57 +390,73 @@ mod android {
     /// hangs on the start-up screen. Ending the process when that message comes makes the next
     /// launch start a fresh one. Nothing is lost: the app autosaves as soon as it loses focus,
     /// which comes before the activity is destroyed. See `docs/upstream-fixes.md`.
-    struct Logger(android_logger::AndroidLogger);
+    struct EndOnDestroy;
 
-    impl log::Log for Logger {
-        fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
-            self.0.enabled(metadata)
-        }
-
-        fn log(&self, record: &log::Record<'_>) {
-            self.0.log(record);
-            if record.target().starts_with("winit")
-                && record.args().to_string().contains("onDestroy")
-            {
-                self.0.log(
-                    &log::Record::builder()
-                        .args(format_args!(
-                            "the activity was destroyed, ending the process"
-                        ))
-                        .level(log::Level::Info)
-                        .target(module_path!())
-                        .module_path(Some(module_path!()))
-                        .build(),
-                );
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for EndOnDestroy {
+        fn on_event(
+            &self,
+            event: &tracing::Event<'_>,
+            _: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            if !event.metadata().target().starts_with("winit") {
+                return;
+            }
+            let mut destroyed = MentionsDestroy(false);
+            event.record(&mut destroyed);
+            if destroyed.0 {
+                // Written straight to logcat: an event raised inside a layer reaches no
+                // subscriber.
+                let mut line = sm_androidlog::LogcatWriter::new(LOG_TAG);
+                let _ = writeln!(line, "the activity was destroyed, ending the process");
+                drop(line);
                 std::process::exit(0);
             }
         }
+    }
 
-        fn flush(&self) {
-            self.0.flush();
+    /// Whether an event's message names `onDestroy`.
+    struct MentionsDestroy(bool);
+
+    impl tracing::field::Visit for MentionsDestroy {
+        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            if field.name() == "message" && format!("{value:?}").contains("onDestroy") {
+                self.0 = true;
+            }
         }
+    }
+
+    /// Sends the app's log, and winit's and the other libraries', to logcat at info and above,
+    /// and panics with it. The fmt layer comes first, so winit's message is in the log before
+    /// [`EndOnDestroy`] ends the process.
+    fn start_logging() {
+        use tracing_subscriber::layer::SubscriberExt;
+        use tracing_subscriber::util::SubscriberInitExt;
+
+        let _ = tracing_subscriber::registry()
+            .with(tracing_subscriber::filter::LevelFilter::INFO)
+            .with(
+                tracing_subscriber::fmt::layer()
+                    .with_writer(sm_androidlog::Logcat::new(LOG_TAG))
+                    .with_ansi(false)
+                    .without_time(),
+            )
+            .with(EndOnDestroy)
+            .try_init();
+        // stderr goes nowhere on Android, so a panic would otherwise vanish.
+        sm_androidlog::install_panic_logger();
     }
 
     /// The entry point `android-activity` calls on its own thread once the activity starts.
     #[unsafe(no_mangle)]
     fn android_main(app: AndroidApp) {
-        let logger = android_logger::AndroidLogger::new(
-            android_logger::Config::default()
-                .with_max_level(log::LevelFilter::Info)
-                .with_tag("ticktapdrum"),
-        );
-        if log::set_boxed_logger(Box::new(Logger(logger))).is_ok() {
-            log::set_max_level(log::LevelFilter::Info);
-        }
-        // A panic on this thread would otherwise vanish: stderr goes nowhere on Android.
-        std::panic::set_hook(Box::new(|info| log::error!("panic: {info}")));
+        start_logging();
 
         // The app's private files folder. It always exists for an installed app; the fallback only
         // keeps the type simple.
         let data_dir = app
             .internal_data_path()
             .unwrap_or_else(|| PathBuf::from("."));
-        log::info!("starting, data folder {}", data_dir.display());
+        tracing::info!("starting, data folder {}", data_dir.display());
         // Exports go to the app's external files folder, which a file manager or a USB
         // connection can reach, unlike the private data folder. Falls back to the private one.
         let export_dir = app
@@ -446,7 +466,7 @@ mod android {
 
         // The interface follows the activity's language. sys-locale cannot ask Android for it.
         let locale = activity_locale(&app);
-        log::info!("language {}", locale.as_deref().unwrap_or("unknown"));
+        tracing::info!("language {}", locale.as_deref().unwrap_or("unknown"));
 
         let orientation_app = app.clone();
         let options = eframe::NativeOptions {
@@ -460,7 +480,7 @@ mod android {
             Box::new(move |cc| {
                 if let Some(render_state) = &cc.wgpu_render_state {
                     let info = render_state.adapter.get_info();
-                    log::info!("rendering with {:?} on {}", info.backend, info.name);
+                    tracing::info!("rendering with {:?} on {}", info.backend, info.name);
                 }
                 // Room for a typical status bar on top and gesture bar below, until the real
                 // insets can be read (see `system_insets`).
@@ -497,7 +517,7 @@ mod android {
             }),
         );
         if let Err(err) = result {
-            log::error!("eframe stopped with an error: {err}");
+            tracing::error!("eframe stopped with an error: {err}");
         }
     }
 }

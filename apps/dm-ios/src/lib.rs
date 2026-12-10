@@ -35,7 +35,7 @@ mod ios {
                 // SAFETY: the view is winit's live UIView, and this runs on the main thread.
                 unsafe { dm_ios_attach_view(handle.ui_view.as_ptr()) }
             }
-            other => log::error!("no UIKit view to attach: {other:?}"),
+            other => tracing::error!("no UIKit view to attach: {other:?}"),
         }
     }
 
@@ -49,7 +49,7 @@ mod ios {
         fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
             let padding = padding();
             if self.padding != Some(padding) {
-                log::info!("padding {padding:?}");
+                tracing::info!("padding {padding:?}");
                 self.padding = Some(padding);
             }
             self.app.set_padding(padding);
@@ -78,7 +78,7 @@ mod ios {
 
     /// Turns the idle timer off while the app plays, so the screen stays on.
     fn keep_awake(on: bool) {
-        log::info!("keep the screen on: {on}");
+        tracing::info!("keep the screen on: {on}");
         // SAFETY: an int, on the main thread, where eframe draws.
         unsafe { dm_ios_keep_awake(i32::from(on)) }
     }
@@ -101,26 +101,31 @@ mod ios {
         }
     }
 
-    struct Stderr;
+    /// Writes each log event to stderr and to the system log.
+    struct Console;
 
-    impl log::Log for Stderr {
-        fn enabled(&self, _: &log::Metadata) -> bool {
-            true
-        }
+    impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Console {
         // stderr shows in Xcode's console and in `simctl launch --console`. syslog reaches the
         // system log, which `log show` and Console.app read, also when nothing captures stderr,
         // as under a UI test or on a device away from Xcode.
-        fn log(&self, record: &log::Record) {
+        fn on_event(
+            &self,
+            event: &tracing::Event<'_>,
+            _: tracing_subscriber::layer::Context<'_, S>,
+        ) {
+            let metadata = event.metadata();
+            let mut text = Text(String::new());
+            event.record(&mut text);
             let line = format!(
                 "ticktapdrum {} {}: {}",
-                record.level(),
-                record.target(),
-                record.args()
+                metadata.level(),
+                metadata.target(),
+                text.0
             );
             eprintln!("{line}");
-            let priority = match record.level() {
-                log::Level::Error => 3,
-                log::Level::Warn => 4,
+            let priority = match *metadata.level() {
+                tracing::Level::ERROR => 3,
+                tracing::Level::WARN => 4,
                 _ => 5,
             };
             if let Ok(line) = std::ffi::CString::new(line) {
@@ -128,7 +133,31 @@ mod ios {
                 unsafe { syslog(priority, c"%s".as_ptr(), line.as_ptr()) };
             }
         }
-        fn flush(&self) {}
+    }
+
+    /// An event's message, then its other fields as `name=value`.
+    struct Text(String);
+
+    impl tracing::field::Visit for Text {
+        fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+            use std::fmt::Write;
+            if field.name() == "message" {
+                let _ = write!(self.0, "{value:?}");
+            } else {
+                let _ = write!(self.0, " {}={value:?}", field.name());
+            }
+        }
+    }
+
+    /// Sends the app's log, and the libraries', to [`Console`] at info and above.
+    fn start_logging() {
+        use tracing_subscriber::layer::SubscriberExt;
+        use tracing_subscriber::util::SubscriberInitExt;
+
+        let _ = tracing_subscriber::registry()
+            .with(tracing_subscriber::filter::LevelFilter::INFO)
+            .with(Console)
+            .try_init();
     }
 
     /// Copies a path `main.m` passed. Its memory belongs to an autorelease pool, so nothing may
@@ -147,7 +176,7 @@ mod ios {
     }
 
     fn run(data_dir: PathBuf, export_dir: PathBuf) {
-        log::info!(
+        tracing::info!(
             "starting, data folder {}, exports {}",
             data_dir.display(),
             export_dir.display()
@@ -162,7 +191,7 @@ mod ios {
                 attach(cc);
                 if let Some(render_state) = &cc.wgpu_render_state {
                     let info = render_state.adapter.get_info();
-                    log::info!("rendering with {:?} on {}", info.backend, info.name);
+                    tracing::info!("rendering with {:?} on {}", info.backend, info.name);
                 }
                 // The Files app shows Documents as this, because the Info.plist sets
                 // UIFileSharingEnabled; the folder's path means nothing to people.
@@ -183,7 +212,7 @@ mod ios {
             }),
         );
         if let Err(err) = result {
-            log::error!("eframe stopped with an error: {err}");
+            tracing::error!("eframe stopped with an error: {err}");
         }
     }
 
@@ -198,19 +227,18 @@ mod ios {
         data_dir: *const c_char,
         export_dir: *const c_char,
     ) -> i32 {
-        log::set_logger(&Stderr).ok();
-        log::set_max_level(log::LevelFilter::Info);
+        start_logging();
         // SAFETY: passed on from the caller.
         let (data_dir, export_dir) = unsafe { (path_from(data_dir), path_from(export_dir)) };
         let (Some(data_dir), Some(export_dir)) = (data_dir, export_dir) else {
-            log::error!("main.m passed no data or export folder");
+            tracing::error!("main.m passed no data or export folder");
             return 1;
         };
         // A panic must not unwind into Objective-C: that aborts with no message.
         match std::panic::catch_unwind(move || run(data_dir, export_dir)) {
             Ok(()) => 0,
             Err(_) => {
-                log::error!("the app panicked");
+                tracing::error!("the app panicked");
                 1
             }
         }

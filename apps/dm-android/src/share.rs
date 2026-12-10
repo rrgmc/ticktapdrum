@@ -96,7 +96,7 @@ pub extern "system" fn Java_dev_rrgmc_ticktapdrum_MainActivity_onShared<'local>(
 fn arrived(shared: Shared) {
     let mut shares = shares();
     let Some((app, incoming)) = shares.target.clone() else {
-        log::info!("a share arrived before the interface was ready; it waits");
+        tracing::info!("a share arrived before the interface was ready; it waits");
         shares.waiting.push(shared);
         return;
     };
@@ -109,7 +109,7 @@ fn arrived(shared: Shared) {
 fn deliver(app: &AndroidApp, incoming: &IncomingFiles, shared: Shared) {
     let uri = match shared {
         Shared::Text(text) => {
-            log::info!("shared text: {} characters", text.chars().count());
+            tracing::info!("shared text: {} characters", text.chars().count());
             incoming.send_text(text);
             return;
         }
@@ -121,13 +121,13 @@ fn deliver(app: &AndroidApp, incoming: &IncomingFiles, shared: Shared) {
         .name("shared file".into())
         .spawn(move || match read(&app, &uri) {
             Ok((name, bytes)) => {
-                log::info!("shared file {name}: read {} bytes", bytes.len());
+                tracing::info!("shared file {name}: read {} bytes", bytes.len());
                 incoming.send(name, bytes);
             }
-            Err(e) => log::warn!("could not read the shared file {uri}: {e}"),
+            Err(e) => tracing::warn!("could not read the shared file {uri}: {e}"),
         });
     if let Err(e) = spawned {
-        log::warn!("could not start a thread to read a shared file: {e}");
+        tracing::warn!("could not start a thread to read a shared file: {e}");
     }
 }
 

@@ -159,11 +159,11 @@ fn build(language: Language) -> Bundle {
     for (file, text) in resources(language) {
         let resource =
             FluentResource::try_new(text.to_owned()).unwrap_or_else(|(partial, errors)| {
-                log::error!("{}/{file} has errors: {errors:?}", language.tag());
+                tracing::error!("{}/{file} has errors: {errors:?}", language.tag());
                 partial
             });
         if let Err(errors) = bundle.add_resource(resource) {
-            log::error!("{}/{file} repeats messages: {errors:?}", language.tag());
+            tracing::error!("{}/{file} repeats messages: {errors:?}", language.tag());
         }
     }
     bundle
@@ -193,11 +193,11 @@ pub(crate) fn tr_in(wanted: Language, id: &str, args: Option<&FluentArgs>) -> St
         let mut errors = Vec::new();
         let text = bundle.format_pattern(pattern, args, &mut errors);
         if !errors.is_empty() {
-            log::warn!("message {id} in {}: {errors:?}", language.tag());
+            tracing::warn!("message {id} in {}: {errors:?}", language.tag());
         }
         return text.into_owned();
     }
-    log::warn!("no message {id}");
+    tracing::warn!("no message {id}");
     id.to_owned()
 }
 

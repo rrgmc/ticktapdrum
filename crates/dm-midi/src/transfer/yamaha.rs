@@ -293,7 +293,7 @@ fn session<L: Link, T>(
     work: impl FnOnce(&mut L, u8) -> Result<T, Step>,
 ) -> Result<(String, T), TransferError> {
     let model = ask_model(link)?;
-    log::info!("style transfer: the keyboard is a {model}");
+    tracing::info!("style transfer: the keyboard is a {model}");
     let mut connect_sent = false;
     let result = match begin(link, &model, &mut connect_sent) {
         Ok(drives) => work(link, drives).map_err(session_error),
@@ -347,8 +347,8 @@ fn holds(entries: &[Entry], name: &str) -> bool {
 fn end(link: &mut impl Link) {
     match link.request(CONNECT_OFF) {
         Ok(reply) if reply == CONNECT_OFF_REPLY => {}
-        Ok(reply) => log::warn!("style transfer: connect off answered {}", show(&reply)),
-        Err(fault) => log::warn!("style transfer: connect off failed: {fault:?}"),
+        Ok(reply) => tracing::warn!("style transfer: connect off answered {}", show(&reply)),
+        Err(fault) => tracing::warn!("style transfer: connect off failed: {fault:?}"),
     }
 }
 
@@ -387,7 +387,7 @@ fn write(
     let pattern = format!("{drive}:\\{STYLE_FOLDER}\\*.*");
     let path = format!("{drive}:\\{STYLE_FOLDER}\\{name}");
     if holds(&list_folder(link, &pattern)?, name) {
-        log::info!("style transfer: deleting the old {path}");
+        tracing::info!("style transfer: deleting the old {path}");
         let reply = link.request(&delete(&path))?;
         if reply != DELETE_REPLY {
             return Err(Step::Unexpected(format!(
@@ -402,7 +402,7 @@ fn write(
         }
     }
 
-    log::info!("style transfer: writing {path}, {} bytes", file.len());
+    tracing::info!("style transfer: writing {path}, {} bytes", file.len());
     expect(link, &open(&path, file.len()), READY)?;
     let blocks = file.len().div_ceil(BLOCK);
     for (i, chunk) in file.chunks(BLOCK).enumerate() {

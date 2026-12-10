@@ -56,9 +56,9 @@ pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, Audi
         },
         |e| {
             if sm_audio_out::ends_the_stream(e.kind()) {
-                log::warn!("audio stream ended: {e}");
+                tracing::warn!("audio stream ended: {e}");
             } else {
-                log::warn!("audio stream error: {e}");
+                tracing::warn!("audio stream error: {e}");
             }
         },
         Some(sm_audio_out::ACTIVATION_TIMEOUT),
@@ -69,7 +69,7 @@ pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, Audi
         .map_err(|e| AudioError::Device(format!("start the stream: {e}")))?;
 
     let buffer_frames = stream.buffer_size().ok();
-    log::info!(
+    tracing::info!(
         "audio output: {} Hz, {} channels, {format}, device buffer {:?} frames",
         config.sample_rate,
         config.channels,

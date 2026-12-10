@@ -145,7 +145,7 @@ impl Store {
             .filter_map(|key| match self.load_pack(&key) {
                 Ok(pack) => Some((key, pack)),
                 Err(e) => {
-                    log::warn!("the groove pack {key} did not load: {e}");
+                    tracing::warn!("the groove pack {key} did not load: {e}");
                     None
                 }
             })
@@ -476,7 +476,7 @@ impl Store {
                 Some((project, name))
             }
             Err(e) => {
-                log::warn!("the autosave did not load: {e}");
+                tracing::warn!("the autosave did not load: {e}");
                 None
             }
         }

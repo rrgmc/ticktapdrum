@@ -41,6 +41,8 @@ mod run {
     use dm_midi::transfer::{Fault, Link, REPLY_TIMEOUT, show, yamaha};
     use dm_midi::{KeyboardTarget, MidiOut, MidiStatus, TransferStatus};
     use midir::{Ignore, MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
 
     type Result<T> = std::result::Result<T, String>;
 
@@ -110,8 +112,7 @@ mod run {
     }
 
     fn watch(port: &str, seconds: u64) -> Result<()> {
-        log::set_logger(&PRINT).map_err(|e| e.to_string())?;
-        log::set_max_level(log::LevelFilter::Debug);
+        print_log(tracing::Level::DEBUG)?;
         let (midi, output) = choose(port)?;
         println!("watching {output} for {seconds} s");
         let started = Instant::now();
@@ -129,8 +130,7 @@ mod run {
 
     fn send(port: &str, file: &str, verbose: bool) -> Result<()> {
         if verbose {
-            log::set_logger(&PRINT).map_err(|e| e.to_string())?;
-            log::set_max_level(log::LevelFilter::Trace);
+            print_log(tracing::Level::TRACE)?;
         }
         let data = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
         let name = std::path::Path::new(file)
@@ -175,23 +175,19 @@ mod run {
         }
     }
 
-    /// Prints the library's log, including each message of the transfer.
-    struct Print;
-
-    static PRINT: Print = Print;
-
-    impl log::Log for Print {
-        fn enabled(&self, _: &log::Metadata) -> bool {
-            true
-        }
-
-        fn log(&self, record: &log::Record) {
-            if record.target().starts_with("dm_midi") {
-                println!("{}", record.args());
-            }
-        }
-
-        fn flush(&self) {}
+    /// Prints the library's log up to `level`, including each message of the transfer: the
+    /// messages alone, as the library words them.
+    fn print_log(level: tracing::Level) -> Result<()> {
+        tracing_subscriber::fmt()
+            .with_max_level(level)
+            .with_writer(std::io::stdout)
+            .without_time()
+            .with_level(false)
+            .with_target(false)
+            .finish()
+            .with(tracing_subscriber::filter::Targets::new().with_target("dm_midi", level))
+            .try_init()
+            .map_err(|e| e.to_string())
     }
 
     /// The keyboard's input and output, opened directly, for `probe`.

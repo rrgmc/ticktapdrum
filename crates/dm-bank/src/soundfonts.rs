@@ -351,7 +351,7 @@ impl Drop for Cleanup<'_> {
             && let Err(e) = fs::remove_file(self.path)
             && e.kind() != io::ErrorKind::NotFound
         {
-            log::warn!("could not delete {}: {e}", self.path.display());
+            tracing::warn!("could not delete {}: {e}", self.path.display());
         }
     }
 }
