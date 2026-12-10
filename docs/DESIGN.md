@@ -609,6 +609,8 @@ What milestone 7 found on iOS (Xcode 27, iOS 27 simulators, and an iPad on iPadO
   and screenshots through an XCUITest target, on a simulator or a device. It failed on the
   iPadOS 17 device ("Lost connection to testmanagerd") even with UI automation enabled;
   `xcrun devicectl device capture screenshot` still works there.
+- **egui and eframe 0.38 run on the iPadOS 17 iPad.** A release build of master after the
+  upgrade (2026-12-10) installed, started and ran well when tried by hand.
 
 - All interface code lives in one host-independent function, so the host can change.
 - Known weak spots: a fragile Android build setup, suspend and resume bugs (the audio stream
