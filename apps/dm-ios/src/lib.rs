@@ -6,8 +6,7 @@
 
 #[cfg(target_os = "ios")]
 mod ios {
-    use std::ffi::{CStr, OsStr, c_char};
-    use std::os::unix::ffi::OsStrExt;
+    use std::ffi::c_char;
     use std::path::PathBuf;
 
     use eframe::egui;
@@ -123,10 +122,13 @@ mod ios {
                 text.0
             );
             eprintln!("{line}");
-            let priority = match *metadata.level() {
-                tracing::Level::ERROR => 3,
-                tracing::Level::WARN => 4,
-                _ => 5,
+            let level = *metadata.level();
+            let priority = if level == tracing::Level::ERROR {
+                3
+            } else if level == tracing::Level::WARN {
+                4
+            } else {
+                5
             };
             if let Ok(line) = std::ffi::CString::new(line) {
                 // SAFETY: "%s" with one NUL-terminated string.
@@ -158,21 +160,6 @@ mod ios {
             .with(tracing_subscriber::filter::LevelFilter::INFO)
             .with(Console)
             .try_init();
-    }
-
-    /// Copies a path `main.m` passed. Its memory belongs to an autorelease pool, so nothing may
-    /// keep the pointer.
-    ///
-    /// # Safety
-    ///
-    /// `path` is null or a NUL-terminated string.
-    unsafe fn path_from(path: *const c_char) -> Option<PathBuf> {
-        if path.is_null() {
-            return None;
-        }
-        // SAFETY: the caller promises a NUL-terminated string.
-        let bytes = unsafe { CStr::from_ptr(path) }.to_bytes();
-        (!bytes.is_empty()).then(|| PathBuf::from(OsStr::from_bytes(bytes)))
     }
 
     fn run(data_dir: PathBuf, export_dir: PathBuf) {
@@ -228,19 +215,20 @@ mod ios {
         export_dir: *const c_char,
     ) -> i32 {
         start_logging();
+        // A panic report reaches the log with its backtrace before `guard` catches it.
+        sm_ios::install_panic_logger();
+        // Copied now: the strings belong to main.m's autorelease pool.
         // SAFETY: passed on from the caller.
-        let (data_dir, export_dir) = unsafe { (path_from(data_dir), path_from(export_dir)) };
+        let (data_dir, export_dir) =
+            unsafe { (sm_ios::read_c_str(data_dir), sm_ios::read_c_str(export_dir)) };
         let (Some(data_dir), Some(export_dir)) = (data_dir, export_dir) else {
             tracing::error!("main.m passed no data or export folder");
             return 1;
         };
         // A panic must not unwind into Objective-C: that aborts with no message.
-        match std::panic::catch_unwind(move || run(data_dir, export_dir)) {
-            Ok(()) => 0,
-            Err(_) => {
-                tracing::error!("the app panicked");
-                1
-            }
-        }
+        sm_ios::guard("the app", 1, move || {
+            run(PathBuf::from(data_dir), PathBuf::from(export_dir));
+            0
+        })
     }
 }

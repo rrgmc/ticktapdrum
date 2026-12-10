@@ -24,5 +24,7 @@ eframe = { workspace = true, features = ["default_fonts", "wgpu"] }
 # The app's log; lib.rs sends it to stderr and the system log.
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+# The panic guard and logger at the FFI boundary, and the reader for the paths main.m passes.
+sm-ios = { workspace = true }
 # The type eframe's `Frame` hands out its window as; the version must match eframe's.
 raw-window-handle = "0.6"
