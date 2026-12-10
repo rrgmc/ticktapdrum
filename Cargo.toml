@@ -40,9 +40,9 @@ cpal = "0.18.2"
 rtrb = "0.4.0"
 # MIDI out on Windows (WinMM), macOS and iOS (CoreMIDI) and Linux (ALSA).
 midir = "0.11.1"
-sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0" }
-sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0" }
-sm-midi-io = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0" }
+sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-midi-io = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
 
 egui = "0.38.0"
 eframe = { version = "0.38.0", default-features = false }
