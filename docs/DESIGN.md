@@ -615,7 +615,8 @@ What milestone 7 found on iOS (Xcode 27, iOS 27 simulators, and an iPad on iPadO
   included), and the iOS host's workarounds for winit 0.30 (see above), which a winit or eframe
   update may break or make unnecessary.
 - **Fallback:** if eframe stalls on Android, switch to SDL3, whose mobile packaging karaokemachine
-  already proves, with a fork of the `egui-sdl3` adapter.
+  already proves, with the `egui-sdl3` adapter. See "Moving to SDL3" below for what each way
+  there costs and how ready the adapter is.
 - Grid cells react on press, not on click, and the grid sits outside any egui scroll area. On touch
   screens a drag inside a scroll area scrolls it, which would turn taps into scrolls.
 - Row names wrap onto a second line where the row is tall enough, and end in "…" where they
@@ -633,6 +634,75 @@ What the translation work found (Windows desktop and the Android emulator, by sc
   need a Mac), the Android launcher name and the Settings language list on screen, Linux, a
   real phone, and every dialog in Portuguese one by one. Nobody who reads Portuguese natively
   has reviewed the wording.
+
+#### Moving to SDL3 (evaluated 2026-12-10)
+
+KaraokeMachine and PianoMachine draw with SDL3, PianoMachine through `songmachine-lib`'s `sm-ui`
+and `sm-text`; TickTapDrum is the one app of the family on egui and eframe. Two ways to join them
+were weighed. **Recommendation, not yet decided: neither for now.** Stay on eframe; if the winit workarounds above keep
+costing time, try egui on SDL3 first, and plan a port to `sm-ui` only if the family's look or
+TV and D-pad use becomes a goal of its own.
+
+**Drawing only when needed, either way.** egui draws on input and when the code asks for a
+frame, and otherwise sleeps. The app already asks for every frame while the playhead moves and
+while a flash or notice runs, so playback draws like a game loop and an idle screen draws
+nothing. A loop that always draws would only cost battery: the sequencer runs in the audio
+callback, so drawing more often changes no timing. PianoMachine does not draw all the time
+either: its `pm-machine-core` `pacing.rs` draws every frame while a song plays and for a second
+after any input, and four times a second otherwise, after an iPad profile showed a paused song
+costing as much power as a playing one. If the app moves to SDL3, it keeps egui's repaint
+requests (with `egui-sdl3`) or takes that pacing (with `sm-ui`, after it moves into
+`songmachine-lib`).
+
+**Porting to `sm-ui`: a rewrite of the interface.** `sm-ui` (about 2,500 lines, with 1,800 in
+`sm-text`) has buttons, labels, switches, steppers, choices and segments, a side panel, vector
+glyphs, a theme passed in, mouse, touch and TV scales and D-pad focus. It has no pop-up, modal
+dialog, scroll area, text field, slider or drop-down list, all of which `dm-ui` uses; PianoMachine
+writes its own scrolling, fling and text entry. The port would mean:
+
+- rewriting `dm-ui`'s 11,000 lines (343 uses of `egui::`), keeping the app's logic but not its
+  drawing or input code;
+- new hosts: Android moves from `NativeActivity` to `SDLActivity` with `sm-android`, iOS to
+  `sm-ios`;
+- adding the missing widgets to `songmachine-lib`, since a second app would then use them;
+- checking again on devices everything the milestones settled (safe areas, Back, keeping the
+  screen on, the input method);
+- losing accessibility: `sm-ui` has nothing like accesskit.
+
+It gains the family's mobile packaging and fonts (the CJK and Thai fallbacks), D-pad and TV use,
+the end of the winit workarounds, and one graphics stack fewer. Its size is several milestones,
+about as much as building the interface the first time.
+
+**egui on SDL3: keeps the interface, changes the host.** The `dm-ui` code stays; the hosts move
+to SDL3 and the family's mobile glue, and the winit workarounds go. What it rests on is the
+adapter. As found on 2026-12-10:
+
+- **The one to use is `egui-sdl3` from [mxmgorin/egui-sdl](https://github.com/mxmgorin/egui-sdl)**,
+  a workspace with `egui-sdl2`, `egui-sdl3` and a shared `egui-sdl-core`. It is on egui 0.37 and
+  `sdl3` 0.23, the versions this app and `songmachine-lib` pin, and is MIT or Apache-2.0. Its
+  maintainer ships `egui-sdl2` in a gamepad-first browser (retsurf) that runs on Android and
+  small handhelds, and `egui-sdl2` has had about 15 releases since mid-2026 (0.13.0 on
+  2026-11-26, about 5,000 downloads).
+- **Its SDL3 half is new and unreleased.** The SDL3 rendering and `EguiWindow` landed on
+  2026-12-03 to 12-05. The `egui-sdl3` on crates.io is still 0.4.0 (2026-06-27), an earlier port
+  on egui 0.34 and `sdl3` 0.18 that this app cannot use; the 0.5.0 in the repository is not
+  published. No crate on crates.io depends on either `egui-sdl` crate.
+- **What it covers:** mouse, wheel, keys and touch (fingers become egui touches), the clipboard
+  and primary selection, text input that starts and stops with egui's focus and puts the input
+  method's window at the cursor, links, the display scale, and rotation on Android without a
+  resize event. It renders with OpenGL ES 3.0, OpenGL 3.2, SDL's 2D renderer or wgpu, and
+  `EguiWindow` takes the first of a list that comes up. It reports egui's repaint delay, so the
+  host can wait on events until then rather than draw all the time.
+- **What it does not:** safe-area insets (SDL3's `SDL_GetWindowSafeArea` would give them to the
+  host), accesskit, and anything for iOS; its CI runs Linux only.
+- **Other crates are not candidates:** `egui-sdl3-platform` (cohaereo) is events only, on egui
+  0.33 and `sdl3` 0.15, untouched since 2025-10-16; the shoofle and Aandreba forks of the 0.4.0
+  port are a few weeks old with no users.
+
+So egui on SDL3 is a spike, not a plan: pin the adapter to a git commit (or a fork, as
+`songmachine-lib` pins its crates), port the desktop host first, then Android with
+`SDLActivity`, and check touch, the on-screen keyboard and suspend and resume on a phone before
+going on. If it holds, the iOS host follows; nothing found says whether it works there.
 
 ### Audio thread
 
