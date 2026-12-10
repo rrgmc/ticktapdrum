@@ -44,8 +44,8 @@ sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0
 sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0" }
 sm-midi-io = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.0" }
 
-egui = "0.37.0"
-eframe = { version = "0.37.0", default-features = false }
+egui = "0.38.0"
+eframe = { version = "0.38.0", default-features = false }
 
 ureq = "3"
 # Tells people when a newer release is out (dm-ui's updates.rs).

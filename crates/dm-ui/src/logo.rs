@@ -36,6 +36,6 @@ mod tests {
     #[test]
     fn the_logo_decodes_as_a_square() {
         let image = super::decode().expect("the logo decodes");
-        assert_eq!(image.size, [256, 256]);
+        assert_eq!(image.resolution(), [256, 256]);
     }
 }
