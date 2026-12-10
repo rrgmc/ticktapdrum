@@ -9,6 +9,7 @@ grooves-title = Grooves
 grooves-intro = Toque em Tocar para ouvir um groove. Adicionar coloca o groove no projeto como um padrão novo.
 grooves-pack = { $name } ({ $count })
 grooves-bars = { $count ->
+    [0] { $count } compassos
     [one] 1 compasso
    *[other] { $count } compassos
 }
@@ -40,10 +41,12 @@ grooves-link-share-refused = Só links para arquivos de grooves podem ser compar
 ## O que uma importação fez.
 
 grooves-added = { $count ->
+    [0] { $count } grooves adicionados de { $name }.
     [one] 1 groove adicionado de { $name }.
    *[other] { $count } grooves adicionados de { $name }.
 }
 grooves-left-out = { $refused ->
+    [0] { $refused } arquivos ficaram de fora: { $reasons }.
     [one] 1 arquivo ficou de fora: { $reasons }.
    *[other] { $refused } arquivos ficaram de fora: { $reasons }.
 }
@@ -76,18 +79,22 @@ grooves-error-no-midi-files = { $name } não tem arquivos MIDI.
 ## O que adicionar um groove ao projeto fez.
 
 grooves-added-pattern = { $bars ->
+    [0] Padrão { $pattern } criado: { $name }, { $bars } compassos.
     [one] Padrão { $pattern } criado: { $name }, 1 compasso.
    *[other] Padrão { $pattern } criado: { $name }, { $bars } compassos.
 }
 grooves-repeats = O arquivo repete { $bars ->
+    [0] os mesmos { $bars } compassos
     [one] o mesmo compasso
    *[other] os mesmos { $bars } compassos
 } nos seus { $given } compassos, então o padrão fica só com { $bars ->
+    [0] eles
     [one] ele
    *[other] eles
 }.
 grooves-bars-left-out = { $count } compassos depois dos 16 primeiros ficaram de fora.
 grooves-rows-added = { $count ->
+    [0] { $count } linhas foram adicionadas para peças novas.
     [one] 1 linha foi adicionada para uma peça nova.
    *[other] { $count } linhas foram adicionadas para peças novas.
 }
