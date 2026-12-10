@@ -19,7 +19,13 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use sha2::{Digest, Sha256};
 
-use crate::{BankError, CHUNK, Cleanup, MIN_REPORT_STEP, check_cancel, remove_if_present};
+use crate::BankError;
+
+/// Size of each read while copying and hashing a SoundFont.
+const CHUNK: usize = 64 * 1024;
+
+/// The smallest step between two progress reports, in bytes.
+const MIN_REPORT_STEP: u64 = 256 * 1024;
 
 /// The folder, under the data folder, that holds the SoundFonts the person added.
 pub const SOUNDFONTS_DIR: &str = "soundfonts";
@@ -321,4 +327,46 @@ fn read_entry(folder: &Path, name: &str) -> Option<UserSoundfont> {
         bytes,
         sha256: sha256.to_owned(),
     })
+}
+
+/// Deletes a file when dropped, unless [`Cleanup::keep`] was called. Covers every early return.
+struct Cleanup<'a> {
+    path: &'a Path,
+    armed: bool,
+}
+
+impl<'a> Cleanup<'a> {
+    fn new(path: &'a Path) -> Self {
+        Cleanup { path, armed: true }
+    }
+
+    fn keep(mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for Cleanup<'_> {
+    fn drop(&mut self) {
+        if self.armed
+            && let Err(e) = fs::remove_file(self.path)
+            && e.kind() != io::ErrorKind::NotFound
+        {
+            log::warn!("could not delete {}: {e}", self.path.display());
+        }
+    }
+}
+
+fn check_cancel(cancel: &AtomicBool) -> Result<(), BankError> {
+    if cancel.load(Ordering::Relaxed) {
+        Err(BankError::Cancelled)
+    } else {
+        Ok(())
+    }
+}
+
+fn remove_if_present(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }

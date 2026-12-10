@@ -26,12 +26,12 @@ mod virtual_port;
 
 use self::virtual_port::{VIRTUAL, open_virtual};
 use crate::input::{KitChange, Notes};
-use crate::liveness::{Action, Presence, Watch};
 use crate::schedule::{Pending, Sounding, output_list, should_send};
 use crate::transfer::{self, Fault, Link, REPLY_TIMEOUT, show};
 use crate::{
     InputChoice, InputKit, KeyboardTarget, MidiStatus, SendHook, TransferError, TransferStatus,
 };
+use sm_midi_io::liveness::{ACTIVE_SENSING, Presence, Verdict, Watch};
 
 /// The name the app gives itself as a MIDI client.
 const CLIENT_NAME: &str = "TickTapDrum";
@@ -50,9 +50,6 @@ const PORT_CHECK: Duration = Duration::from_secs(1);
 /// How long the thread waits for a reply at a time during a transfer before it looks at the
 /// interface's requests and the engine's queue.
 const TRANSFER_POLL: Duration = Duration::from_millis(10);
-
-/// The status byte of Active Sensing.
-const ACTIVE_SENSING: u8 = 0xFE;
 
 /// A request from the interface to the thread.
 enum Control {
@@ -244,8 +241,8 @@ impl Drop for Handle {
 
 /// The output names the system reports now, as the interface lists them.
 pub(crate) fn outputs() -> Vec<String> {
-    let names = match MidiOutput::new(CLIENT_NAME) {
-        Ok(output) => port_names(&output),
+    let names = match sm_midi_io::ports::list_outputs(CLIENT_NAME) {
+        Ok(names) => names,
         Err(e) => {
             log::warn!("MIDI out: cannot list the outputs: {e}");
             Vec::new()
@@ -256,11 +253,9 @@ pub(crate) fn outputs() -> Vec<String> {
 
 /// The input names the system reports now, sorted, without the app's own virtual port.
 pub(crate) fn inputs() -> Vec<String> {
-    let mut names: Vec<String> = match MidiInput::new(CLIENT_NAME) {
-        Ok(input) => input
-            .ports()
-            .iter()
-            .filter_map(|port| input.port_name(port).ok())
+    let mut names: Vec<String> = match sm_midi_io::ports::list_inputs(CLIENT_NAME) {
+        Ok(list) => list
+            .into_iter()
             .filter(|name| VIRTUAL != Some(name.as_str()))
             .collect(),
         Err(e) => {
@@ -271,14 +266,6 @@ pub(crate) fn inputs() -> Vec<String> {
     names.sort();
     names.dedup();
     names
-}
-
-fn port_names(output: &MidiOutput) -> Vec<String> {
-    output
-        .ports()
-        .iter()
-        .filter_map(|port| output.port_name(port).ok())
-        .collect()
 }
 
 /// What the input's callback passes to the thread.
@@ -672,36 +659,22 @@ impl Worker {
     /// Opens an input of its own for drum hits.
     fn open_note_input(&mut self, name: &str) {
         self.note_fault = None;
-        let mut input = match MidiInput::new(CLIENT_NAME) {
-            Ok(input) => input,
-            Err(e) => {
-                self.note_fault = Some(e.to_string());
-                return;
-            }
-        };
-        // SysEx comes through: a Yamaha keyboard's tells the notes to follow its kits.
-        input.ignore(Ignore::Time);
-        let Some(port) = input
-            .ports()
-            .into_iter()
-            .find(|port| input.port_name(port).is_ok_and(|n| n == name))
-        else {
-            return;
-        };
         let id = self.next_id();
         let mut listener = Listener::new(id, Arc::clone(&self.tap));
         let callback = move |timestamp: u64, message: &[u8], _: &mut ()| {
             listener.hear(timestamp, message);
         };
-        match input.connect(&port, CLIENT_NAME, callback, ()) {
-            Ok(connection) => {
+        // SysEx comes through: a Yamaha keyboard's tells the notes to follow its kits.
+        match sm_midi_io::ports::open_input(CLIENT_NAME, name, Ignore::Time, callback, ()) {
+            Ok(Some(connection)) => {
                 self.note_input = Some(NoteInput {
                     connection,
                     name: name.to_owned(),
                     id,
                 });
             }
-            Err(e) => self.note_fault = Some(e.to_string()),
+            Ok(None) => {}
+            Err(e) => self.note_fault = Some(e),
         }
     }
 
@@ -781,23 +754,6 @@ impl Worker {
     fn open_input(&mut self, name: &str) {
         self.close_input();
         self.input_fault = None;
-        let mut input = match MidiInput::new(CLIENT_NAME) {
-            Ok(input) => input,
-            Err(e) => {
-                log::debug!("MIDI out: no input client: {e}");
-                self.input_fault = Some(e.to_string());
-                return;
-            }
-        };
-        input.ignore(Ignore::None);
-        let Some(port) = input
-            .ports()
-            .into_iter()
-            .find(|port| input.port_name(port).is_ok_and(|n| n == name))
-        else {
-            log::debug!("MIDI out: no input named {name:?}");
-            return;
-        };
         let heard = Arc::clone(&self.heard);
         let replies = self.reply_sender.clone();
         let id = self.next_id();
@@ -815,15 +771,16 @@ impl Worker {
             }
             listener.hear(timestamp, message);
         };
-        match input.connect(&port, CLIENT_NAME, callback, ()) {
-            Ok(connection) => {
+        match sm_midi_io::ports::open_input(CLIENT_NAME, name, Ignore::None, callback, ()) {
+            Ok(Some(connection)) => {
                 log::debug!("MIDI out: listening to {name:?}");
                 self.input = Some(connection);
                 self.input_id = id;
             }
+            Ok(None) => log::debug!("MIDI out: no input named {name:?}"),
             Err(e) => {
                 log::debug!("MIDI out: cannot open the input {name:?}: {e}");
-                self.input_fault = Some(e.to_string());
+                self.input_fault = Some(e);
             }
         }
     }
@@ -866,20 +823,20 @@ impl Worker {
             self.close_input();
         }
         match self.watch.action(self.connection.is_some(), check, now) {
-            Action::Keep => {
+            Verdict::Keep => {
                 if check && self.connection.is_some() && !self.is_virtual && !self.is_listed(&name)
                 {
                     self.lose_connection();
                 }
             }
-            Action::Drop => {
+            Verdict::Drop => {
                 log::info!("MIDI out: no Active Sensing from {name:?}; it seems switched off");
                 self.lose_connection();
             }
-            Action::Open => self.connect(),
+            Verdict::Open => self.connect(),
             // The old input may be dead for good, even once the keyboard is back, so listen
             // on a new one.
-            Action::Listen => {
+            Verdict::Listen => {
                 self.open_input(&name);
                 self.set_status(MidiStatus::Missing);
             }
@@ -1109,15 +1066,11 @@ fn set_transfer(transfer: &Transfer, number: u64, status: TransferStatus) {
 
 /// Opens the output port with this name.
 fn open_port(name: &str) -> Result<MidiOutputConnection, MidiStatus> {
-    let output = MidiOutput::new(CLIENT_NAME).map_err(|e| MidiStatus::Failed(e.to_string()))?;
-    let port = output
-        .ports()
-        .into_iter()
-        .find(|port| output.port_name(port).is_ok_and(|n| n == name))
-        .ok_or(MidiStatus::Missing)?;
-    output
-        .connect(&port, CLIENT_NAME)
-        .map_err(|e| MidiStatus::Failed(e.to_string()))
+    match sm_midi_io::ports::open_output(CLIENT_NAME, name) {
+        Ok(Some(connection)) => Ok(connection),
+        Ok(None) => Err(MidiStatus::Missing),
+        Err(e) => Err(MidiStatus::Failed(e)),
+    }
 }
 
 #[cfg(test)]

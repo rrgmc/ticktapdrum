@@ -17,6 +17,7 @@ log = { workspace = true }
 # `realtime` raises the audio thread's priority on Windows, macOS and Linux.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 cpal = { workspace = true, features = ["realtime"] }
+sm-audio-out = { workspace = true }
 
 # On Android the audio output does not go through cpal: src/aaudio.rs opens AAudio directly.
 # There cpal's `realtime` feature would make cpal ask AAudio for its low-latency mode, always,

@@ -1,11 +1,10 @@
-//! The audio output everywhere but Android: cpal's default output device.
+//! The audio output everywhere but Android: cpal's default output device via `sm-audio-out`.
 //!
 //! On Android the output is opened by the `aaudio` module instead.
 
 use std::sync::Arc;
 
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, SampleFormat, SizedSample};
+use cpal::traits::{DeviceTrait, StreamTrait};
 
 use crate::{AudioError, OpenOutput, Renderer, SoundFont, latency_frames};
 
@@ -31,9 +30,8 @@ fn callback_latency(
 /// Opens cpal's default output device and starts a stream that the renderer fills.
 pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, AudioError> {
     let host = cpal::default_host();
-    let device = host
-        .default_output_device()
-        .ok_or_else(|| AudioError::Device("no default output device".into()))?;
+    let (device, _default_id) = sm_audio_out::default_output_device(&host)
+        .map_err(|e| AudioError::Device(e.to_string()))?;
     let supported = device
         .default_output_config()
         .map_err(|e| AudioError::Device(format!("default output config: {e}")))?;
@@ -45,16 +43,27 @@ pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, Audi
     let live_hits = renderer.take_live_hits();
     let heard_hits = renderer.take_heard_hits();
 
-    let stream = match format {
-        SampleFormat::F32 => build::<f32>(&device, config, renderer),
-        SampleFormat::I16 => build::<i16>(&device, config, renderer),
-        SampleFormat::I32 => build::<i32>(&device, config, renderer),
-        SampleFormat::U16 => build::<u16>(&device, config, renderer),
-        SampleFormat::F64 => build::<f64>(&device, config, renderer),
-        other => Err(AudioError::Device(format!(
-            "unsupported sample format {other}"
-        ))),
-    }?;
+    let channels = usize::from(config.channels);
+    let sample_rate = f64::from(config.sample_rate);
+    let stream = sm_audio_out::build_f32_stream(
+        &device,
+        config,
+        format,
+        move |data: &mut [f32], info: &cpal::OutputCallbackInfo| {
+            let frames = data.len() / channels.max(1);
+            renderer.set_latency(callback_latency(info, sample_rate, frames));
+            renderer.render(data, channels);
+        },
+        |e| {
+            if sm_audio_out::ends_the_stream(e.kind()) {
+                log::warn!("audio stream ended: {e}");
+            } else {
+                log::warn!("audio stream error: {e}");
+            }
+        },
+        Some(sm_audio_out::ACTIVATION_TIMEOUT),
+    )
+    .map_err(|e| AudioError::Device(format!("build the stream: {e}")))?;
     stream
         .play()
         .map_err(|e| AudioError::Device(format!("start the stream: {e}")))?;
@@ -77,29 +86,4 @@ pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, Audi
         live_hits,
         heard_hits,
     })
-}
-
-/// Builds an output stream of sample type `T` that the renderer fills.
-fn build<T>(
-    device: &cpal::Device,
-    config: cpal::StreamConfig,
-    mut renderer: Renderer,
-) -> Result<Stream, AudioError>
-where
-    T: SizedSample + FromSample<f32>,
-{
-    let channels = usize::from(config.channels);
-    let sample_rate = f64::from(config.sample_rate);
-    device
-        .build_output_stream(
-            config,
-            move |data: &mut [T], info: &cpal::OutputCallbackInfo| {
-                let frames = data.len() / channels.max(1);
-                renderer.set_latency(callback_latency(info, sample_rate, frames));
-                renderer.render(data, channels);
-            },
-            |e| log::warn!("audio stream error: {e}"),
-            None,
-        )
-        .map_err(|e| AudioError::Device(format!("build the stream: {e}")))
 }
