@@ -328,7 +328,7 @@ pub fn load_soundfont(path: &Path) -> Result<Arc<SoundFont>, AudioError> {
         .map_err(|e| AudioError::SoundFont(format!("{}: {e:?}", path.display())))?;
     let warnings = soundfont.get_warning_count();
     if warnings > 0 {
-        log::warn!(
+        tracing::warn!(
             "{}: {warnings} defective SoundFont records were skipped",
             path.display()
         );
@@ -720,7 +720,7 @@ impl Commands {
             velocity: velocity.clamp(1, 127),
         };
         if self.producer.push(command).is_err() {
-            log::debug!("command queue full, dropped a hit on key {key}");
+            tracing::debug!("command queue full, dropped a hit on key {key}");
         }
     }
 
@@ -729,7 +729,7 @@ impl Commands {
     fn send(&mut self, command: Command) {
         if !self.flush() || self.producer.push(command).is_err() {
             if self.backlog.is_empty() {
-                log::warn!(
+                tracing::warn!(
                     "command queue full; holding commands until the audio thread catches up"
                 );
             }

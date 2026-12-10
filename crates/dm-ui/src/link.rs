@@ -90,7 +90,7 @@ pub(crate) fn error_text(error: &LinkError) -> String {
     match error {
         LinkError::NotALink => tr!("grooves-link-not-a-link"),
         LinkError::Failed(detail) => {
-            log::warn!("download failed: {detail}");
+            tracing::warn!("download failed: {detail}");
             tr!("grooves-link-failed")
         }
         LinkError::Status(code) => tr!("grooves-link-status", code = *code),

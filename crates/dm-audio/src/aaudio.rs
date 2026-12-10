@@ -87,7 +87,7 @@ unsafe impl Send for Stream {}
 impl Drop for Stream {
     fn drop(&mut self) {
         if let Err(e) = self.inner.request_stop() {
-            log::debug!("audio output: stopping the AAudio stream: {e}");
+            tracing::debug!("audio output: stopping the AAudio stream: {e}");
         }
         // `inner` is dropped next, which closes the stream.
     }
@@ -118,9 +118,9 @@ pub(crate) fn open_output(soundfont: &Arc<SoundFont>) -> Result<OpenOutput, Audi
             Ok(output) => return Ok(output),
             Err(e) => {
                 if last {
-                    log::warn!("audio output: AAudio {} failed: {e}", attempt.name);
+                    tracing::warn!("audio output: AAudio {} failed: {e}", attempt.name);
                 } else {
-                    log::warn!(
+                    tracing::warn!(
                         "audio output: AAudio {} failed: {e}; trying the next mode",
                         attempt.name
                     );
@@ -138,7 +138,7 @@ fn try_open(
     attempt: &Attempt,
     last: bool,
 ) -> Result<OpenOutput, AudioError> {
-    log::info!(
+    tracing::info!(
         "audio output: trying AAudio {}: performance {:?}, sharing {:?}",
         attempt.name,
         attempt.performance,
@@ -186,9 +186,11 @@ fn try_open(
         // non-zero result as an error. Only a negative one is a real error.
         && i32::from(e) < 0
     {
-        log::warn!("audio output: could not set the buffer to {LOW_LATENCY_BURSTS} bursts: {e}");
+        tracing::warn!(
+            "audio output: could not set the buffer to {LOW_LATENCY_BURSTS} bursts: {e}"
+        );
     }
-    log::info!(
+    tracing::info!(
         "audio output: AAudio {} opened: performance {:?}, sharing {:?}, {} Hz, {} channels, \
          burst {} frames, buffer {} of {} frames",
         attempt.name,
@@ -220,7 +222,7 @@ fn try_open(
     wait_until_trusted(inner, &probe, last)?;
 
     let buffer_frames = u32::try_from(inner.buffer_size_in_frames()).ok();
-    log::info!(
+    tracing::info!(
         "audio output: AAudio {} running: performance {:?}, sharing {:?}, {} Hz, {} channels, \
          burst {} frames, buffer {:?} frames",
         attempt.name,
@@ -274,7 +276,7 @@ fn wait_until_trusted(stream: &AudioStream, probe: &Probe, last: bool) -> Result
         }
         if Instant::now() >= deadline {
             if last {
-                log::warn!(
+                tracing::warn!(
                     "audio output: {callbacks} audio callbacks within {START_TIMEOUT:?}; \
                      keeping the stream, as no other mode is left"
                 );
@@ -326,7 +328,7 @@ fn data_callback(
 fn error_callback(probe: Arc<Probe>) -> ndk::audio::AudioStreamErrorCallback {
     Box::new(move |_stream, error| {
         probe.error.store(i32::from(error), Ordering::Relaxed);
-        log::warn!("audio stream error: {error}");
+        tracing::warn!("audio stream error: {error}");
     })
 }
 

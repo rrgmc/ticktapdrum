@@ -11,9 +11,13 @@ publish.workspace = true
 dm-audio = { workspace = true }
 dm-groove = { workspace = true }
 rtrb = { workspace = true }
-log = { workspace = true }
+tracing = { workspace = true }
 
 # midir has no Android backend, so on Android the crate builds as a stub that offers no outputs.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 midir = { workspace = true }
 sm-midi-io = { workspace = true }
+
+[dev-dependencies]
+# The style_send example prints the library's log.
+tracing-subscriber = { workspace = true }

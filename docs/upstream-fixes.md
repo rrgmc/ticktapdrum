@@ -114,9 +114,8 @@ Each entry says:
   android-activity's `onDestroy` waits for the Rust thread to stop, which it never does, so
   Android's main thread is held and the next launch in the same process hangs on the start-up
   screen.
-- **Our workaround:** `Logger` in `apps/dm-android/src/lib.rs` ends the process when that
-  message is logged. winit logs through `tracing`, so `dm-android` turns on tracing's `log`
-  feature to see it. Back moves the app to the background instead of letting Android destroy
+- **Our workaround:** the `EndOnDestroy` tracing layer in `apps/dm-android/src/lib.rs` ends the
+  process when that message is logged; winit logs through `tracing`, as the app does. Back moves the app to the background instead of letting Android destroy
   the activity (`enableOnBackInvokedCallback="false"` in the manifest, and `with_back_leaves`).
   Matching a log message is fragile: a winit update that changes the text silently brings the
   hang back.

@@ -59,10 +59,10 @@ pub fn pick(request: PickRequest) {
         p.kinds.insert(request.id, request.kind);
         (p.app.clone(), p.answers.clone())
     }) else {
-        log::warn!("a file pick was asked for before the picker was ready");
+        tracing::warn!("a file pick was asked for before the picker was ready");
         return;
     };
-    log::info!(
+    tracing::info!(
         "file pick {}: {:?}, {}",
         request.id,
         request.kind,
@@ -85,7 +85,7 @@ pub fn pick(request: PickRequest) {
         Ok(())
     });
     if let Err(e) = result {
-        log::warn!("could not show the file picker: {e}");
+        tracing::warn!("could not show the file picker: {e}");
         with_picker(|p| p.kinds.remove(&request.id));
         answers.answer(request.id, None);
     }
@@ -109,7 +109,7 @@ pub extern "system" fn Java_dev_rrgmc_ticktapdrum_MainActivity_onFilePicked<'loc
             match uri.try_to_string(env) {
                 Ok(uri) => Some(uri),
                 Err(e) => {
-                    log::warn!("could not read the picked file's address: {e}");
+                    tracing::warn!("could not read the picked file's address: {e}");
                     None
                 }
             }
@@ -125,11 +125,11 @@ fn picked(id: u64, uri: Option<String>) {
     let Some((app, answers, kind)) =
         with_picker(|p| (p.app.clone(), p.answers.clone(), p.kinds.remove(&id)))
     else {
-        log::warn!("file pick {id} ended before the picker was ready");
+        tracing::warn!("file pick {id} ended before the picker was ready");
         return;
     };
     let (Some(uri), Some(kind)) = (uri, kind) else {
-        log::info!("file pick {id}: nothing chosen");
+        tracing::info!("file pick {id}: nothing chosen");
         answers.answer(id, None);
         return;
     };
@@ -139,18 +139,18 @@ fn picked(id: u64, uri: Option<String>) {
         .spawn(move || {
             let file = match open(&app, kind, &uri) {
                 Ok(file) => {
-                    log::info!("file pick {id}: opened {}", file.name);
+                    tracing::info!("file pick {id}: opened {}", file.name);
                     Some(file)
                 }
                 Err(e) => {
-                    log::warn!("file pick {id}: could not open {uri}: {e}");
+                    tracing::warn!("file pick {id}: could not open {uri}: {e}");
                     None
                 }
             };
             answers.answer(id, file);
         });
     if let Err(e) = spawned {
-        log::warn!("file pick {id}: could not start a thread to open the file: {e}");
+        tracing::warn!("file pick {id}: could not start a thread to open the file: {e}");
         fallback.answer(id, None);
     }
 }
@@ -198,7 +198,7 @@ pub(crate) fn document_name(app: &AndroidApp, uri: &str) -> String {
         Ok(Some(name)) if !name.is_empty() => name,
         Ok(_) => last_segment(uri),
         Err(e) => {
-            log::warn!("could not read the display name of {uri}: {e}");
+            tracing::warn!("could not read the display name of {uri}: {e}");
             last_segment(uri)
         }
     }

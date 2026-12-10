@@ -10,7 +10,7 @@
 use egui::{RichText, Vec2};
 
 use crate::grooves::{self, GrooveEvent, GroovesView};
-use crate::i18n::{self, Language};
+use crate::i18n::{self, Locale};
 use crate::icons;
 use crate::keyboard::{self, Goal, StyleStep};
 use crate::link;
@@ -34,7 +34,7 @@ pub(crate) enum MenuEvent {
     AddInstrument,
     Tempo(TempoEvent),
     /// Show text in this language, or in the system's if `None`.
-    Language(Option<Language>),
+    Language(Option<Locale>),
     /// The MIDI output dialog has just opened: read the list of outputs again.
     ListMidiOutputs,
     /// Send the drums to this MIDI output, or play them on this device if `None`.
@@ -101,9 +101,9 @@ pub(crate) struct MenuView<'a> {
     /// The swing amount, 0.0 to 0.5 of a step.
     pub(crate) swing: f32,
     /// The language the person chose, or `None` while text follows the system.
-    pub(crate) language: Option<Language>,
+    pub(crate) language: Option<Locale>,
     /// The language text follows when the person chose none.
-    pub(crate) system_language: Language,
+    pub(crate) system_language: Locale,
     /// The MIDI output setting, or `None` where the platform cannot send MIDI.
     pub(crate) midi: Option<MidiView<'a>>,
     pub(crate) grooves: GroovesView<'a>,
@@ -1384,12 +1384,12 @@ fn language(ui: &mut egui::Ui, view: &MenuView, events: &mut Vec<MenuEvent>) -> 
     let mut done = false;
     let system = tr!(
         "menu-language-system",
-        language = view.system_language.native_name()
+        language = view.system_language.endonym()
     );
     let choices = std::iter::once((None, system)).chain(
-        Language::ALL
-            .into_iter()
-            .map(|l| (Some(l), l.native_name().to_owned())),
+        Locale::ALL
+            .iter()
+            .map(|&l| (Some(l), l.endonym().to_owned())),
     );
     for (choice, text) in choices {
         let selected = view.language == choice;

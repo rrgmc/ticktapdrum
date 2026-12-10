@@ -14,6 +14,7 @@ patterns-rename-question = Escolha uma nova letra para o padrão { $name }. Se o
 patterns-tab-added = Padrão { $pattern } criado a partir da tablatura: { $bars } compassos.
 patterns-tab-bars-left-out = { $count } compassos depois dos 16 primeiros ficaram de fora.
 patterns-tab-odd-bars-left-out = { $count ->
+    [0] { $count } compassos que não cabiam ficaram
     [one] 1 compasso que não cabia ficou
    *[other] { $count } compassos que não cabiam ficaram
 } de fora.

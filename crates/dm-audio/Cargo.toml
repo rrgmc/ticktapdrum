@@ -12,7 +12,7 @@ rustysynth = { workspace = true }
 cpal = { workspace = true }
 rtrb = { workspace = true }
 thiserror = { workspace = true }
-log = { workspace = true }
+tracing = { workspace = true }
 
 # `realtime` raises the audio thread's priority on Windows, macOS and Linux.
 [target.'cfg(not(target_os = "android"))'.dependencies]

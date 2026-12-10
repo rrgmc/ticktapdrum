@@ -15,7 +15,7 @@ use dm_groove::{Pack, pack_from_json, pack_to_json};
 use dm_project::{FILE_EXTENSION, InvalidReason, LoadError, Project, from_json, to_json};
 
 use crate::files::{Target, write_atomic};
-use crate::i18n::Language;
+use crate::i18n::Locale;
 
 use crate::pictures::RowLabels;
 
@@ -145,7 +145,7 @@ impl Store {
             .filter_map(|key| match self.load_pack(&key) {
                 Ok(pack) => Some((key, pack)),
                 Err(e) => {
-                    log::warn!("the groove pack {key} did not load: {e}");
+                    tracing::warn!("the groove pack {key} did not load: {e}");
                     None
                 }
             })
@@ -241,12 +241,12 @@ impl Store {
 
     /// The language the person chose, or `None` to follow the system. A device setting, not
     /// part of any project.
-    pub(crate) fn language(&self) -> Option<Language> {
+    pub(crate) fn language(&self) -> Option<Locale> {
         let tag = fs::read_to_string(self.dir.join(LANGUAGE)).ok()?;
-        Language::from_tag(tag.trim())
+        Locale::parse(tag.trim())
     }
 
-    pub(crate) fn set_language(&self, language: Option<Language>) -> Result<(), String> {
+    pub(crate) fn set_language(&self, language: Option<Locale>) -> Result<(), String> {
         let path = self.dir.join(LANGUAGE);
         match language {
             Some(language) => {
@@ -476,7 +476,7 @@ impl Store {
                 Some((project, name))
             }
             Err(e) => {
-                log::warn!("the autosave did not load: {e}");
+                tracing::warn!("the autosave did not load: {e}");
                 None
             }
         }
@@ -792,9 +792,9 @@ mod tests {
         let store = temp_store("language");
         assert_eq!(store.language(), None);
         store
-            .set_language(Some(Language::BrazilianPortuguese))
+            .set_language(Some(Locale::BrazilianPortuguese))
             .unwrap();
-        assert_eq!(store.language(), Some(Language::BrazilianPortuguese));
+        assert_eq!(store.language(), Some(Locale::BrazilianPortuguese));
         store.set_language(None).unwrap();
         store.set_language(None).unwrap();
         assert_eq!(store.language(), None);

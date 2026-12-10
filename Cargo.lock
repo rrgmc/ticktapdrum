@@ -201,23 +201,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fc7eb209b1518d6bb87b283c20095f5228ecda460da70b44f0802523dea6da04"
 
 [[package]]
-name = "android_log-sys"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84521a3cf562bc62942e294181d9eef17eb38ceb8c68677bc49f144e4c3d4f8d"
-
-[[package]]
-name = "android_logger"
-version = "0.15.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dbb4e440d04be07da1f1bf44fb4495ebd58669372fe0cffa6e48595ac5bd88a3"
-dependencies = [
- "android_log-sys",
- "env_filter",
- "log",
-]
-
-[[package]]
 name = "android_system_properties"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1006,12 +989,12 @@ name = "dm-android"
 version = "1.8.0-rc.1"
 dependencies = [
  "android-activity",
- "android_logger",
  "dm-ui",
  "eframe",
  "jni 0.22.4",
- "log",
+ "sm-androidlog",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -1020,12 +1003,12 @@ version = "1.8.0-rc.1"
 dependencies = [
  "cpal",
  "libc",
- "log",
  "ndk",
  "rtrb",
  "rustysynth",
  "sm-audio-out",
  "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
@@ -1033,9 +1016,9 @@ name = "dm-bank"
 version = "1.8.0-rc.1"
 dependencies = [
  "hex",
- "log",
  "sha2 0.10.9",
  "sm-bank",
+ "tracing",
  "zip",
 ]
 
@@ -1045,7 +1028,6 @@ version = "1.8.0-rc.1"
 dependencies = [
  "dm-ui",
  "eframe",
- "log",
  "raw-window-handle",
  "windows-sys 0.61.2",
  "winresource",
@@ -1077,8 +1059,10 @@ version = "1.8.0-rc.1"
 dependencies = [
  "dm-ui",
  "eframe",
- "log",
  "raw-window-handle",
+ "sm-ios",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -1087,10 +1071,11 @@ version = "1.8.0-rc.1"
 dependencies = [
  "dm-audio",
  "dm-groove",
- "log",
  "midir",
  "rtrb",
  "sm-midi-io",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
@@ -1119,13 +1104,12 @@ dependencies = [
  "dm-project",
  "dm-tab",
  "egui",
- "fluent-bundle",
  "fluent-syntax",
- "log",
  "png",
  "rfd",
+ "sm-locale",
  "sys-locale",
- "unic-langid",
+ "tracing",
  "update-check",
 ]
 
@@ -1322,16 +1306,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "env_filter"
-version = "0.1.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1bf3c259d255ca70051b30e2e95b5446cdb8949ac4cd22c0d7fd634d89f568e2"
-dependencies = [
- "log",
- "regex",
 ]
 
 [[package]]
@@ -2241,6 +2215,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lazy_static"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2343,6 +2323,15 @@ name = "mach2"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
+
+[[package]]
+name = "matchers"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d1525a2a28c7f4fa0fc98bb91ae755d1e2d1505079e05539e35bc876b5d65ae9"
+dependencies = [
+ "regex-automata",
+]
 
 [[package]]
 name = "memchr"
@@ -2518,6 +2507,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "nu-ansi-term"
+version = "0.50.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3221,6 +3219,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "proc-macro-hack"
+version = "0.5.20+deprecated"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc375e1527247fe1a97d8b7156678dfe7c1af2fc075c9a4db3690ecd2a148068"
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3350,18 +3354,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd"
 dependencies = [
  "bitflags 2.13.2",
-]
-
-[[package]]
-name = "regex"
-version = "1.13.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
-dependencies = [
- "aho-corasick",
- "memchr",
- "regex-automata",
- "regex-syntax",
 ]
 
 [[package]]
@@ -3697,6 +3689,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sharded-slab"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6"
+dependencies = [
+ "lazy_static",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3778,9 +3779,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sm-androidlog"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+dependencies = [
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "sm-audio-out"
-version = "0.3.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.0#2bf2f5827c539e17bf0997fa7baade7825645153"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
 dependencies = [
  "cpal",
  "thiserror 2.0.21",
@@ -3790,8 +3800,8 @@ dependencies = [
 
 [[package]]
 name = "sm-bank"
-version = "0.3.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.0#2bf2f5827c539e17bf0997fa7baade7825645153"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
 dependencies = [
  "rustls",
  "sha1",
@@ -3803,9 +3813,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "sm-ios"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+dependencies = [
+ "tracing",
+]
+
+[[package]]
+name = "sm-locale"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+dependencies = [
+ "fluent-bundle",
+ "fluent-syntax",
+ "unic-langid",
+]
+
+[[package]]
 name = "sm-midi-io"
-version = "0.3.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.0#2bf2f5827c539e17bf0997fa7baade7825645153"
+version = "0.6.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
 dependencies = [
  "midir",
 ]
@@ -3983,7 +4011,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -4036,6 +4064,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "thread_local"
+version = "1.1.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
+dependencies = [
+ "cfg-if",
 ]
 
 [[package]]
@@ -4179,6 +4216,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a"
 dependencies = [
  "once_cell",
+ "valuable",
+]
+
+[[package]]
+name = "tracing-log"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ee855f1f400bd0e5c02d150ae5de3840039a3f54b025156404e34c23c03f47c3"
+dependencies = [
+ "log",
+ "once_cell",
+ "tracing-core",
+]
+
+[[package]]
+name = "tracing-subscriber"
+version = "0.3.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
+dependencies = [
+ "matchers",
+ "nu-ansi-term",
+ "once_cell",
+ "regex-automata",
+ "sharded-slab",
+ "smallvec",
+ "thread_local",
+ "tracing",
+ "tracing-core",
+ "tracing-log",
 ]
 
 [[package]]
@@ -4231,6 +4298,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a28ba52c9b05311f4f6e62d5d9d46f094bd6e84cb8df7b3ef952748d752a7d05"
 dependencies = [
  "unic-langid-impl",
+ "unic-langid-macros",
 ]
 
 [[package]]
@@ -4240,6 +4308,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dce1bf08044d4b7a94028c93786f8566047edc11110595914de93362559bc658"
 dependencies = [
  "tinystr",
+]
+
+[[package]]
+name = "unic-langid-macros"
+version = "0.9.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d5957eb82e346d7add14182a3315a7e298f04e1ba4baac36f7f0dbfedba5fc25"
+dependencies = [
+ "proc-macro-hack",
+ "tinystr",
+ "unic-langid-impl",
+ "unic-langid-macros-impl",
+]
+
+[[package]]
+name = "unic-langid-macros-impl"
+version = "0.9.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1249a628de3ad34b821ecb1001355bca3940bcb2f88558f1a8bd82e977f75b5"
+dependencies = [
+ "proc-macro-hack",
+ "quote",
+ "syn 2.0.119",
+ "unic-langid-impl",
 ]
 
 [[package]]
@@ -4378,6 +4470,12 @@ dependencies = [
  "serde_core",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "valuable"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 
 [[package]]
 name = "vello_common"

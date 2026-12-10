@@ -435,7 +435,7 @@ impl Midi {
             None
         } else {
             if let MidiStatus::Failed(reason) = &now {
-                log::warn!("the MIDI output would not open: {reason}");
+                tracing::warn!("the MIDI output would not open: {reason}");
             }
             note(&last, &now, self.choice.as_deref(), self.by_hand)
         };
