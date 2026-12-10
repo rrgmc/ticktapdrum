@@ -9,6 +9,18 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-10
+
+### Changed
+
+- The sound output, the MIDI ports, the SoundFont download and the translations now run on code
+  TickTapDrum shares with KaraokeMachine and PianoMachine, and the interface on a newer egui. Nothing is meant to look,
+  sound or behave differently, so anything that does is a bug worth reporting.
+
+### Fixed
+
+- In Portuguese, messages that count grooves, bars, rows or files no longer say "1" when the count is zero.
+
 ## [1.7.0] - 2026-11-28
 
 ### Added
@@ -170,7 +182,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.4.0...v1.5.0
