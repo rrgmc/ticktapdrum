@@ -17,7 +17,8 @@ set -euo pipefail
 CHANGELOG=CHANGELOG.md
 DIR=changelog.d
 REPO_URL=https://github.com/rrgmc/ticktapdrum
-# The Keep a Changelog headings, in the order a section lists them.
+# The Keep a Changelog headings, in the order a section lists them. An entry's file name ends in
+# one of them in lower case: `<branch>.<type>.md`, such as `pattern-rename.added.md`.
 KINDS=(Added Changed Deprecated Removed Fixed Security)
 
 die() {
@@ -30,37 +31,44 @@ entries() {
   find "$DIR" -maxdepth 1 -type f -name '*.md' ! -name README.md | LC_ALL=C sort
 }
 
+# The type an entry's file name ends in, in lower case: `added` for `x.added.md`.
+type_of() {
+  local name="${1##*/}"
+  name="${name%.md}"
+  [ "$name" != "${name%.*}" ] || return 0
+  echo "${name##*.}"
+}
+
 # Prints the entries merged: one "### <kind>" heading per kind that has items, in KINDS order.
 merged() {
-  local files kind
+  local files file kind type bad=0
   mapfile -t files < <(entries)
   [ "${#files[@]}" -gt 0 ] || return 0
 
-  # Every "### " heading in an entry must be a known kind, and no item may come before one.
-  awk -v kinds="${KINDS[*]}" '
-    BEGIN { n = split(kinds, k, " "); for (i = 1; i <= n; i++) ok[k[i]] = 1 }
-    FNR == 1 { kind = "" }
-    /^### / {
-      kind = substr($0, 5); sub(/[ \t]+$/, "", kind)
-      if (!(kind in ok)) { printf "%s:%d: unknown heading \"%s\"\n", FILENAME, FNR, $0 > "/dev/stderr"; bad = 1 }
-      next
-    }
-    /^[^ \t]/ && kind == "" {
-      printf "%s:%d: text before the first ### heading\n", FILENAME, FNR > "/dev/stderr"; bad = 1
-    }
+  # Every entry's name ends in a known type, and it holds only the list: no headings.
+  local types=" ${KINDS[*],,} "
+  for file in "${files[@]}"; do
+    type=$(type_of "$file")
+    if [ -z "$type" ] || [[ "$types" != *" $type "* ]]; then
+      echo "$file: the name must end in .<type>.md, where <type> is one of:${types% }" >&2
+      bad=1
+    fi
+  done
+  awk '
+    /^#/ { printf "%s:%d: no headings; the file name gives the type\n", FILENAME, FNR > "/dev/stderr"; bad = 1 }
     END { exit bad }
-  ' "${files[@]}" || die "fix the entries above; the headings allowed are: ${KINDS[*]}"
+  ' "${files[@]}" || bad=1
+  [ "$bad" = 0 ] || die "fix the entries above; see $DIR/README.md"
 
-  local first=1
+  local first=1 kind_files body
   for kind in "${KINDS[@]}"; do
-    # The lines under "### <kind>" in every entry. Blank lines are dropped, so the items of all
-    # the entries form one list.
-    local body
-    body=$(awk -v want="$kind" '
-      FNR == 1 { inside = 0 }
-      /^### / { h = substr($0, 5); sub(/[ \t]+$/, "", h); inside = (h == want); next }
-      inside && !/^[ \t]*$/ { print }
-    ' "${files[@]}")
+    kind_files=()
+    for file in "${files[@]}"; do
+      [ "$(type_of "$file")" = "${kind,,}" ] && kind_files+=("$file")
+    done
+    [ "${#kind_files[@]}" -gt 0 ] || continue
+    # Blank lines are dropped, so the items of all the entries form one list.
+    body=$(awk '!/^[ \t]*$/' "${kind_files[@]}")
     [ -n "$body" ] || continue
     [ "$first" = 1 ] || echo
     first=0
