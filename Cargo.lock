@@ -986,7 +986,7 @@ dependencies = [
 
 [[package]]
 name = "dm-android"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "android-activity",
  "dm-ui",
@@ -999,7 +999,7 @@ dependencies = [
 
 [[package]]
 name = "dm-audio"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "cpal",
  "libc",
@@ -1013,7 +1013,7 @@ dependencies = [
 
 [[package]]
 name = "dm-bank"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "hex",
  "sha2 0.10.9",
@@ -1024,7 +1024,7 @@ dependencies = [
 
 [[package]]
 name = "dm-desktop"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-ui",
  "eframe",
@@ -1035,7 +1035,7 @@ dependencies = [
 
 [[package]]
 name = "dm-groove"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-project",
  "midly",
@@ -1047,7 +1047,7 @@ dependencies = [
 
 [[package]]
 name = "dm-icons"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "png",
  "resvg",
@@ -1055,7 +1055,7 @@ dependencies = [
 
 [[package]]
 name = "dm-ios"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-ui",
  "eframe",
@@ -1067,7 +1067,7 @@ dependencies = [
 
 [[package]]
 name = "dm-midi"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-audio",
  "dm-groove",
@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "dm-project"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1088,14 +1088,14 @@ dependencies = [
 
 [[package]]
 name = "dm-tab"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-project",
 ]
 
 [[package]]
 name = "dm-ui"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-audio",
  "dm-bank",
@@ -1115,7 +1115,7 @@ dependencies = [
 
 [[package]]
 name = "dm-yamaha-kits"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "zip",
 ]
@@ -1788,7 +1788,7 @@ dependencies = [
 
 [[package]]
 name = "groove-spike"
-version = "1.8.0-rc.1"
+version = "1.8.0"
 dependencies = [
  "dm-audio",
  "dm-project",
