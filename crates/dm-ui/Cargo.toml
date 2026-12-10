@@ -21,10 +21,10 @@ dm-midi = { workspace = true, optional = true }
 dm-project = { workspace = true }
 dm-tab = { workspace = true }
 egui = { workspace = true }
-fluent-bundle = { workspace = true }
 tracing = { workspace = true }
 png = "0.18.1"
-unic-langid = { workspace = true }
+# Translations: the languages, and the catalogs built from locales/.
+sm-locale = { workspace = true }
 update-check = { workspace = true }
 
 # The system's open and save dialogs. Desktops only: phones keep projects in the app's folder.

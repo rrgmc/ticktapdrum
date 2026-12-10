@@ -7,7 +7,7 @@ use super::*;
 
 /// Every message and term of a language, each with the variables it uses, by id. Attributes
 /// count as `id.attribute`.
-fn messages(language: Language) -> BTreeMap<String, BTreeSet<String>> {
+fn messages(language: Locale) -> BTreeMap<String, BTreeSet<String>> {
     let mut all = BTreeMap::new();
     for (file, text) in resources(language) {
         let resource = fluent_syntax::parser::parse(text)
@@ -71,9 +71,9 @@ fn inline_variables(inline: &ast::InlineExpression<&str>, out: &mut BTreeSet<Str
 
 #[test]
 fn every_language_has_the_same_messages_and_variables() {
-    let english = messages(Language::English);
+    let english = messages(Locale::English);
     assert!(!english.is_empty());
-    for language in Language::ALL {
+    for &language in Locale::ALL {
         let other = messages(language);
         let missing: Vec<_> = english.keys().filter(|k| !other.contains_key(*k)).collect();
         let extra: Vec<_> = other.keys().filter(|k| !english.contains_key(*k)).collect();
@@ -89,12 +89,13 @@ fn every_language_has_the_same_messages_and_variables() {
 }
 
 #[test]
-fn every_message_loads_into_its_bundle() {
-    for language in Language::ALL {
-        let bundle = build(language);
+fn every_message_loads_into_its_catalog() {
+    sm_locale::check_catalogs(|locale| CATALOGS.get(locale)).unwrap();
+    for &language in Locale::ALL {
+        let catalog = CATALOGS.get(language);
         for id in messages(language).keys() {
             if !id.starts_with('-') && !id.contains('.') {
-                assert!(bundle.has_message(id), "{} {id}", language.tag());
+                assert!(catalog.keys().contains(id), "{} {id}", language.tag());
             }
         }
     }
@@ -148,7 +149,7 @@ fn every_message_the_code_asks_for_exists_and_every_message_is_used() {
     for text in &texts {
         asked_for(text, &mut asked);
     }
-    let english = messages(Language::English);
+    let english = messages(Locale::English);
     let missing: Vec<_> = asked
         .iter()
         .filter(|id| !english.contains_key(*id))
@@ -170,42 +171,39 @@ fn every_message_the_code_asks_for_exists_and_every_message_is_used() {
 
 #[test]
 fn system_tags_match_the_nearest_language() {
+    assert_eq!(best_match("pt-BR"), Some(Locale::BrazilianPortuguese));
+    assert_eq!(best_match("pt_PT"), Some(Locale::BrazilianPortuguese));
+    assert_eq!(best_match("PT"), Some(Locale::BrazilianPortuguese));
     assert_eq!(
-        Language::matching("pt-BR"),
-        Some(Language::BrazilianPortuguese)
+        best_match("pt-BR-u-mu-celsius"),
+        Some(Locale::BrazilianPortuguese)
     );
-    assert_eq!(
-        Language::matching("pt_PT"),
-        Some(Language::BrazilianPortuguese)
-    );
-    assert_eq!(
-        Language::matching("PT"),
-        Some(Language::BrazilianPortuguese)
-    );
-    assert_eq!(Language::matching("en-GB"), Some(Language::English));
-    assert_eq!(Language::matching("en_US.UTF-8"), Some(Language::English));
-    assert_eq!(Language::matching("de-DE"), None);
-    assert_eq!(Language::matching(""), None);
-    for language in Language::ALL {
-        assert_eq!(Language::from_tag(language.tag()), Some(language));
+    assert_eq!(best_match("en-GB"), Some(Locale::English));
+    assert_eq!(best_match("en_US.UTF-8"), Some(Locale::English));
+    assert_eq!(best_match("de-DE"), None);
+    assert_eq!(best_match(""), None);
+    for &language in Locale::ALL {
+        assert_eq!(best_match(language.tag()), Some(language));
     }
 }
 
 #[test]
 fn text_follows_the_language_and_decimals_use_its_separator() {
-    let portuguese = tr_in(
-        Language::BrazilianPortuguese,
-        "app-export-place-iphone",
-        None,
-    );
-    let english = tr_in(Language::English, "app-export-place-iphone", None);
+    let portuguese = tr_in(Locale::BrazilianPortuguese, "app-export-place-iphone", &[]);
+    let english = tr_in(Locale::English, "app-export-place-iphone", &[]);
     assert_ne!(portuguese, english);
-    assert_eq!(
-        decimal_comma(&FluentValue::from(1.5), &()).as_deref(),
-        Some("1,5")
+    let size = [("mb", FluentValue::from(1.5))];
+    assert!(
+        tr_in(
+            Locale::BrazilianPortuguese,
+            "grooves-link-downloading-mb",
+            &size
+        )
+        .contains("1,5")
     );
+    assert!(tr_in(Locale::English, "grooves-link-downloading-mb", &size).contains("1.5"));
     assert_eq!(
-        tr_in(Language::English, "no-such-message", None),
-        "no-such-message"
+        tr_in(Locale::English, "no-such-message", &[]),
+        "⟦no-such-message⟧"
     );
 }

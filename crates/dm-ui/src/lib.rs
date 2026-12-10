@@ -149,11 +149,11 @@ pub struct DrumApp {
     /// keyboard style sets one, to offer the nearest kit.
     notice_kit: Option<(String, u8)>,
     /// The language the person chose in the menu, or `None` to follow the system.
-    language_choice: Option<i18n::Language>,
+    language_choice: Option<i18n::Locale>,
     /// The system's language, if the interface is translated into it.
-    system_language: Option<i18n::Language>,
+    system_language: Option<i18n::Locale>,
     /// The language the window title was last set in.
-    titled: Option<(i18n::Language, Option<String>)>,
+    titled: Option<(i18n::Locale, Option<String>)>,
     /// A WAV export in progress.
     wav_job: Option<export::WavJob>,
     /// The keyboard style the section step chose, kept while its file is being picked.
@@ -321,15 +321,15 @@ impl DrumApp {
 
     /// The same, for a host that learns of a change while the app runs.
     pub fn set_system_locale(&mut self, tag: &str) {
-        self.system_language = i18n::Language::matching(tag);
+        self.system_language = i18n::best_match(tag);
         self.apply_language();
     }
 
     /// The language text is shown in: the person's choice, else the system's, else English.
-    fn effective_language(&self) -> i18n::Language {
+    fn effective_language(&self) -> i18n::Locale {
         self.language_choice
             .or(self.system_language)
-            .unwrap_or(i18n::Language::English)
+            .unwrap_or(i18n::Locale::English)
     }
 
     fn apply_language(&self) {
@@ -338,7 +338,7 @@ impl DrumApp {
 
     /// Shows text in `choice` from now on, or in the system's language if `None`, and keeps the
     /// choice for the next start. Messages already shown were in the old language, so they go.
-    pub(crate) fn set_language_choice(&mut self, choice: Option<i18n::Language>) {
+    pub(crate) fn set_language_choice(&mut self, choice: Option<i18n::Locale>) {
         self.language_choice = choice;
         if let Err(e) = self.store.set_language(choice) {
             tracing::warn!("could not keep the language setting: {e}");
@@ -991,7 +991,7 @@ impl DrumApp {
             bpm: self.project.tempo,
             swing: self.project.swing(),
             language: self.language_choice,
-            system_language: self.system_language.unwrap_or(i18n::Language::English),
+            system_language: self.system_language.unwrap_or(i18n::Locale::English),
             midi: midi::MidiOut::supported().then(|| menu::MidiView {
                 choice: self.midi.choice(),
                 connected: self.midi.connected(),
