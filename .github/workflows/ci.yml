@@ -4,7 +4,7 @@
 #   - the tests, on Linux, Windows and macOS;
 #   - a debug build of the Android app;
 #   - a debug build of the iOS app, for the simulator and unsigned for devices;
-#   - the changelog entries in changelog.d/, which must use the known headings.
+#   - the changelog fragments in changelog.d/, which must be named after a known type.
 # Tests that need a SoundFont (DM_TEST_SF2) or the network skip themselves, since CI has neither.
 #
 # CI is tiered (see "changes"): a pull request tests on Linux and builds Android, and adds Windows,
@@ -203,7 +203,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: The entries use the known headings
+      - name: The fragments use the known types
         run: bash tools/changelog/changelog.sh preview
 
   lint:

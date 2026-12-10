@@ -1,0 +1,7 @@
+# The versions the Android build uses, in one place. The app has no library dependencies: the
+# Rust library, which tools/android/build.sh builds into jniLibs, is all it links.
+[versions]
+agp = "8.13.2"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

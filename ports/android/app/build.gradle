@@ -1,5 +1,5 @@
 plugins {
-    id 'com.android.application'
+    alias(libs.plugins.android.application)
 }
 
 // The release signing key. The environment wins: DM_KEYSTORE_FILE, DM_KEYSTORE_PASSWORD,
