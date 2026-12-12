@@ -2116,6 +2116,67 @@ it back to 100% removed the file.
 greyed-out slider with MIDI out playing was not seen. Nothing was run on Android, iOS or macOS,
 including the volume keys change, which was not built.
 
+## Ideas from Hydrogen (proposals, 2026-12-12)
+
+[Hydrogen](http://hydrogen-music.org/) is a full drum machine for musicians. Its 1.2.7 manual
+(read from its source in the `hydrogen-music/documentation` repository) was searched for ideas
+that keep this app simple. Four are kept as proposals; none is planned as a milestone yet.
+
+### Tap tempo
+
+- **A large "Tap" button in the tempo pop-up.** Tapping it in time with a song sets the tempo,
+  so people who feel a speed but do not know what 120 BPM means can still choose one.
+- As in Hydrogen: the second tap sets the tempo from the gap between the two, each later tap
+  uses the average of the last 8, and a long pause starts over.
+- A run of taps undoes as one step, like a run of tempo changes.
+
+### Human feel
+
+- **A "Human feel" slider under Feel, beside Swing,** from 0 (exact, the default) to 100%. It
+  makes each hit a little louder or softer and a little early or late, so the beat sounds less
+  like a machine.
+- Hydrogen has a knob for loudness and one for timing; one slider is enough here.
+- Live playback varies on every loop. MIDI and WAV export use a random seed stored with the
+  project, so one project always exports the same way.
+- The timing change stays small (a few milliseconds) so the beat never sounds wrong, and it is
+  added after swing.
+
+### Metronome and count-in
+
+- **A metronome click,** turned on in the tempo pop-up. It helps anyone playing along, such as
+  over MIDI in, and helps count beats. It plays through the app only; MIDI out, MIDI export and
+  WAV export leave it out.
+- **An optional count-in** of one bar before playback starts (milestone 14 left it out until
+  people asked). Hydrogen's Beat Counter goes further: tap 1-2-3-4 and it sets the tempo and
+  starts on the next beat. That could join Tap tempo later, if it is not too clever.
+
+### Drum pads
+
+- **A pads view: big drum pads to play with a finger**, each with the row's picture
+  (`pictures.rs`) and colour, larger than in the grid. It is more fun to play than to place
+  notes, and it suits children.
+- **Full or half screen.** Half screen keeps the grid above the pads, so a hit shows on its step
+  while the pattern plays; full screen gives the pads all the room.
+- **Playing pads while the pattern plays records**, as MIDI in does: each hit lands on the
+  nearest step, at the level the step levels button gives. Stopped, the pads only play. This
+  gives Android, which has no MIDI in yet, a way to record by playing.
+- On a desktop, number or letter keys could play the pads too (Hydrogen's Virtual Keyboard).
+- Risk: touch-to-sound latency on Android may make hits land late. Measure it before building,
+  and correct recorded hits by the measured delay.
+
+### Left out
+
+- **Notes that play only sometimes** (Hydrogen's per-note probability): one more idea on the
+  step levels button, and a keyboard style export cannot carry it.
+- **Tempo changes inside a song, and patterns played on top of each other:** both go against
+  "one tempo for the whole song" and one pattern at a time.
+- **Per-note timing, pan and length, sample layers and pan laws:** tools for experts. Human feel
+  covers what per-note timing would give a beginner.
+- **Mute groups** (an open hi-hat cut off by the closed one): SoundFont kits mark this with
+  exclusive classes, which rustysynth should already follow. Not checked by ear.
+- **Filling a range of the song with a pattern, the Director view, playlists:** the song list
+  with "Add A" and Repeat is enough.
+
 ## Open questions
 
 None at present. The three earlier ones were researched in
