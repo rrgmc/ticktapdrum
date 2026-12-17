@@ -334,6 +334,7 @@ jobs:
           macos-aarch64 ticktapdrum-*-macos-arm64.dmg
           linux-x86_64 ticktapdrum-*-linux-x86_64.tar.gz
           android ticktapdrum-*-android.apk
+          ios ticktapdrum-*-ios.ipa
           EOF
           jq -n --arg version "$VERSION" --arg tag "$GITHUB_REF_NAME" \
             --argjson prerelease "$PRERELEASE" \

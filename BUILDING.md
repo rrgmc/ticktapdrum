@@ -406,9 +406,11 @@ A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release.
 `update.json` tells the desktop and Android apps that a newer version is out (`crates/dm-ui/src/updates.rs`,
 on the `update-check` crate of personal-ai-shared). The apps read the latest release's copy, which
 GitHub serves at `releases/latest/download/update.json`, so a pre-release is never offered. It
-links one download per system: the Windows installer, the macOS disk image, the Linux tarball and
-the Android APK. Renaming one of those files means changing its pattern in the "Update manifest"
-step of `release.yml`, which fails the release when a pattern matches nothing.
+links one download per system: the Windows installer, the macOS disk image, the Linux tarball, the
+Android APK and the unsigned iOS IPA. The iOS app does not check for updates; its entry is for
+programs that install a release on a connected device, such as rrapps. Renaming one of those files
+means changing its pattern in the "Update manifest" step of `release.yml`, which fails the release
+when a pattern matches nothing.
 
 The release needs the Android signing key in the repository's secrets (Settings > Secrets and
 variables > Actions): `ANDROID_KEYSTORE_BASE64` (the keystore file in base64),
