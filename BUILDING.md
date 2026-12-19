@@ -346,6 +346,17 @@ An app with the same bundle identifier but a different signature must be uninsta
 device first. On its first start, a development app may need the network to verify its
 certificate.
 
+## The website
+
+<https://rrgmc.github.io/ticktapdrum/> is the plain HTML, CSS and JavaScript in `site/`, with no
+framework. `task site` runs `tools/site/build.sh`, which puts it together in `target/site` with the
+screenshots and icons it shares with the README and the app; open `index.html` there to see it.
+
+`.github/workflows/pages.yml` publishes it when one of those files changes on `master`. A release
+needs no change to the page, since it asks GitHub for the newest version's files. The page repeats
+some facts from the README (the numbers of kits and beats, the install notes) and the first pattern
+of the app's preset beats, so change those in both places.
+
 ## Continuous integration and releases
 
 Two GitHub Actions workflows live in `.github/workflows`.

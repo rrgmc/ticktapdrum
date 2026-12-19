@@ -10,6 +10,7 @@
 #   task run:ios                   # start it on a simulator; DEVICE=1 for a connected device
 #   task bank:install DIR=<folder> # download and install the bank into a folder
 #   task changelog:release VERSION=1.2.0 # merge changelog.d/ into CHANGELOG.md
+#   task site                      # the website, into target/site
 #
 # Every task forwards to cargo or to a script under tools/, so all of them also work without
 # `task`. Task runs commands through its own POSIX shell on every system. Two rules follow:
@@ -140,6 +141,11 @@ tasks:
       vars: [DIR]
     cmds:
       - cargo run --release -p dm-bank --example install -- "{{.DIR}}"
+
+  site:
+    desc: Put the website together in target/site, to open index.html there in a browser.
+    cmds:
+      - '"{{.SH}}" tools/site/build.sh'
 
   clean:
     desc: Remove build outputs, Rust, Android and iOS.
