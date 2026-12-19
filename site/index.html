@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TickTapDrum: make drum beats by tapping boxes</title>
+<meta name="description" content="A free drum machine for people who don't read music. Tap a box in the grid, and a drum plays at that moment. For Windows, macOS, Linux, Android, iPhone and iPad.">
+<meta name="theme-color" content="#2b2870">
+<link rel="canonical" href="https://rrgmc.github.io/ticktapdrum/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TickTapDrum">
+<meta property="og:description" content="A free drum machine for people who don't read music. Tap a box in the grid, and a drum plays at that moment.">
+<meta property="og:url" content="https://rrgmc.github.io/ticktapdrum/">
+<meta property="og:image" content="https://rrgmc.github.io/ticktapdrum/images/desktop.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/icon-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&amp;family=Ubuntu:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero band">
+  <svg class="drum" viewBox="0 0 600 600" aria-hidden="true">
+    <defs>
+      <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd466"/><stop offset="1" stop-color="#f5ab1f"/></linearGradient>
+      <linearGradient id="head" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff9ec"/><stop offset="1" stop-color="#fbe6c0"/></linearGradient>
+    </defs>
+    <circle cx="300" cy="318" r="262" fill="#1f1c57"/>
+    <circle cx="300" cy="300" r="262" fill="url(#rim)"/>
+    <circle id="head-skin" cx="300" cy="300" r="220" fill="url(#head)"/>
+    <g fill="#2b2870">
+      <circle cx="300" cy="59" r="10"/><circle cx="300" cy="541" r="10"/><circle cx="59" cy="300" r="10"/><circle cx="541" cy="300" r="10"/>
+      <circle cx="130" cy="130" r="10"/><circle cx="470" cy="130" r="10"/><circle cx="130" cy="470" r="10"/><circle cx="470" cy="470" r="10"/>
+    </g>
+    <path d="M232 262 L470 40" stroke="#ecd5a6" stroke-width="30" stroke-linecap="round"/>
+    <g id="stick">
+      <path d="M220 244 L520 -56" stroke="#2b2870" stroke-width="56" stroke-linecap="round"/>
+      <path d="M220 244 L520 -56" stroke="#ff6a3d" stroke-width="32" stroke-linecap="round"/>
+      <circle cx="220" cy="244" r="36" fill="#2b2870"/><circle cx="220" cy="244" r="22" fill="#ff6a3d"/>
+    </g>
+  </svg>
+
+  <nav aria-label="Page">
+    <a class="brand" href="./"><img src="images/icon.svg" alt="" width="40" height="40">TickTapDrum</a>
+    <a href="#features">Features</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/rrgmc/ticktapdrum">GitHub</a>
+  </nav>
+
+  <div class="intro">
+    <h1>Make drum beats by tapping boxes</h1>
+    <p>TickTapDrum is a free drum machine for people who don’t read music. Each row is a drum and each box is a moment in time. Try it here, then get the app.</p>
+    <p class="actions">
+      <a class="button" id="get" href="#download">Download the app</a>
+      <a class="quiet" href="#download">All systems</a>
+    </p>
+  </div>
+
+  <section class="machine" aria-label="Try a drum grid">
+    <div class="bar">
+      <button id="play" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="i-play" d="M3 1.5v13l11-6.5z"/><path class="i-stop" d="M2.5 2.5h11v11h-11z"/></svg><span>Play</span></button>
+      <label for="beat">Beat <select id="beat"></select></label>
+      <label for="tempo">Tempo <input id="tempo" type="range" min="60" max="180" value="110"> <output id="bpm" for="tempo">110</output></label>
+      <button id="half" type="button">Show beats 3–4</button>
+      <button id="clear" type="button">Clear</button>
+    </div>
+    <div id="grid" role="group" aria-label="Drum steps. Arrow keys move, Space turns a step on or off."></div>
+    <noscript><p>The grid on this page needs JavaScript.</p></noscript>
+    <p class="small">This page makes its own simple drum sounds. The app plays recorded drums, in 63 kits.</p>
+  </section>
+</header>
+
+<main>
+<section class="band" id="features">
+  <h2>There is more in the app</h2>
+  <dl class="figures">
+    <div><dt>drum kits</dt><dd>63</dd><p>Standard, Room, TR-808, TR-909, Jazz, Brush and more.</p></div>
+    <div><dt>beats and fills by real drummers</dt><dd>359</dd><p>In 24 styles, next to seven simple beats to start from.</p></div>
+    <div><dt>notes to read</dt><dd>0</dd><p>The drums can even show as pictures, for children who cannot read yet.</p></div>
+  </dl>
+  <ul class="features">
+    <li><h3>Patterns and songs</h3>A pattern is a loop of one or more bars. A song plays patterns in order, such as A A B A.</li>
+    <li><h3>Your own sound</h3>Set the tempo and swing. Steps can be loud or soft, and each drum has its own volume, mute and solo.</li>
+    <li><h3>Grooves from files and links</h3>Add drum grooves from MIDI files, zip packs or a link, or paste a few bars of a drum tab.</li>
+    <li><h3>Export</h3>Save a MIDI file for other music software, or a WAV file to listen to anywhere.</li>
+    <li><h3>MIDI out</h3>On desktops and iOS, play the beat through a MIDI device or other music software.</li>
+    <li><h3>Nothing gets lost</h3>The app saves as you work, and you can undo every change.</li>
+  </ul>
+</section>
+
+<section class="band screens" id="screens">
+  <div>
+    <h2>The same grid on every screen</h2>
+    <p>On a computer, a tablet or a phone, in English or Brazilian Portuguese.</p>
+  </div>
+  <div class="shots">
+    <img class="wide" src="images/desktop.png" width="1266" height="813" loading="lazy" alt="TickTapDrum on Windows, with the Rock beat in the grid">
+    <img class="tall" src="images/android.png" width="540" height="1200" loading="lazy" alt="TickTapDrum on an Android phone, with the Rock beat in the grid">
+  </div>
+</section>
+
+<section class="band" id="download">
+  <h2>Download</h2>
+  <p>TickTapDrum is free and open source. <a href="https://github.com/rrgmc/ticktapdrum/releases/latest" id="version">See the latest version on GitHub</a>.</p>
+  <!-- Every link works as it is. page.js points the ones with data-asset at the file itself. -->
+  <ul class="systems">
+    <li data-os="windows"><h3>Windows</h3><p>64-bit. The installer needs no administrator rights. The zip runs without installing.</p>
+      <span><a class="button" data-asset="-windows-x64-setup.exe" href="https://github.com/rrgmc/ticktapdrum/releases/latest">Installer</a><a class="quiet" data-asset="-windows-x64.zip" href="https://github.com/rrgmc/ticktapdrum/releases/latest">Zip</a></span></li>
+    <li data-os="macos"><h3>macOS</h3><p>Apple silicon. Open the file and drag TickTapDrum to Applications.</p>
+      <span><a class="button" data-asset="-macos-arm64.dmg" href="https://github.com/rrgmc/ticktapdrum/releases/latest">Disk image</a></span></li>
+    <li data-os="linux"><h3>Linux</h3><p>x86_64. The package is for Debian, and Ubuntu 22.04 and later. The archive runs once unpacked.</p>
+      <span><a class="button" data-asset="_amd64.deb" href="https://github.com/rrgmc/ticktapdrum/releases/latest">Package (.deb)</a><a class="quiet" data-asset="-linux-x86_64.tar.gz" href="https://github.com/rrgmc/ticktapdrum/releases/latest">Archive</a></span></li>
+    <li data-os="android"><h3>Android</h3><p>Open the file on the phone and allow installing apps from that source.</p>
+      <span><a class="button" data-asset="-android.apk" href="https://github.com/rrgmc/ticktapdrum/releases/latest">APK</a></span></li>
+    <li data-os="ios"><h3>iPhone and iPad</h3><p>The file is not signed. From Windows or macOS, a tool such as <a href="https://sideloadly.io">Sideloadly</a> or <a href="https://github.com/khcrysalis/impactor">Impactor</a> signs it with your Apple ID and installs it.</p>
+      <span><a class="button" data-asset="-ios.ipa" href="https://github.com/rrgmc/ticktapdrum/releases/latest">IPA</a></span></li>
+  </ul>
+
+  <div class="notes">
+    <div><h3>The first start</h3><p>The recorded drums are a separate 227 MiB download, so the app offers to fetch them the first time you open it. It keeps them on your device. You can also load your own SoundFont (.sf2) instead.</p></div>
+    <div><h3>If Windows warns you</h3><p>When it says “Windows protected your PC”, choose <b>More info</b>, then <b>Run anyway</b>.</p></div>
+    <div><h3>If macOS will not open it</h3><p>Open it once, then go to <b>System Settings &gt; Privacy &amp; Security</b> and choose <b>Open Anyway</b>.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div>
+    <h2>More</h2>
+    <p><a href="https://github.com/rrgmc/ticktapdrum#readme">Guide</a><br>
+    <a href="https://github.com/rrgmc/ticktapdrum/blob/master/CHANGELOG.md">What’s new</a><br>
+    <a href="https://github.com/rrgmc/ticktapdrum/issues">Report a problem</a><br>
+    <a href="https://github.com/rrgmc/ticktapdrum/blob/master/BUILDING.md">Build it yourself</a></p>
+  </div>
+  <div>
+    <h2>Related apps</h2>
+    <p><a href="https://github.com/rrgmc/karaokemachine">KaraokeMachine</a>: a karaoke machine for the television, with any phone as its remote.</p>
+    <p><a href="https://github.com/rrgmc/pianomachine">PianoMachine</a>: learn to play songs from MIDI and KAR files, on any instrument.</p>
+  </div>
+  <div>
+    <h2>Licences</h2>
+    <p>TickTapDrum is by Rangel Reale, under the <a href="https://github.com/rrgmc/ticktapdrum/blob/master/LICENSE">MIT licence</a>. The instrument bank it downloads, ColomboGMGS2, is under CC BY-SA 4.0.</p>
+    <p>The beats by real drummers come from the <a href="https://magenta.tensorflow.org/datasets/groove">Groove MIDI Dataset</a> by Google Magenta, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, moved onto a 16-step grid.</p>
+  </div>
+</footer>
+
+<script src="page.js"></script>
+</body>
+</html>

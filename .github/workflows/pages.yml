@@ -1,0 +1,50 @@
+# Publishes the website, https://rrgmc.github.io/ticktapdrum/, when a file it is made of changes on
+# master. tools/site/build.sh puts it together. A release needs no run: the page asks GitHub for the
+# newest version's files itself. The repository's Pages source must be "GitHub Actions".
+name: Website
+
+on:
+  push:
+    branches: [master]
+    # What tools/site/build.sh copies.
+    paths:
+      - site/**
+      - tools/site/**
+      - docs/images/**
+      - docs/icon/ticktapdrum.svg
+      - apps/dm-desktop/assets/icon-256.png
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits rather than cutting one short.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish the website
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Put the website together
+        run: bash tools/site/build.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/site
+
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5
