@@ -15,8 +15,8 @@
 # shared file that could break one platform should get the label ci:full.
 #
 # A change that touches only documentation (Markdown files, docs/, changelog.d/) or files no build
-# reads (.gitignore, .editorconfig, LICENSE, Taskfile.yml, the desktop packaging, which only the
-# release runs) skips the build jobs. A change only to ports/android/ or tools/android/ builds only
+# reads (.gitignore, .editorconfig, LICENSE, Taskfile.yml, the website, which pages.yml publishes,
+# the desktop packaging, which only the release runs) skips the build jobs. A change only to ports/android/ or tools/android/ builds only
 # Android, and the same for iOS. So does a release's version pull request: the workspace version
 # (Cargo.toml's version and the workspace crates' versions in Cargo.lock) together with the
 # changelog merge (CHANGELOG.md and the deleted entries in changelog.d/), since the release
@@ -121,8 +121,9 @@ jobs:
           # Files no build reads: documentation (CHANGELOG.md and changelog.d/ count too, so a
           # release's changelog merge leaves only the version files for the check below), the
           # changelog script (the changelog job always runs), the desktop packaging (only the
-          # release runs it, and it builds the tag), and files only people or local tools read.
-          code=$(git diff --name-only "$BASE...HEAD" | grep -v -E '\.md$|^docs/|^changelog\.d/|^tools/changelog/|^apps/dm-desktop/packaging/|^\.gitignore$|^\.editorconfig$|^LICENSE$|^Taskfile\.yml$|^\.github/personal-rules\.yml$' || true)
+          # release runs it, and it builds the tag), the website (pages.yml builds and publishes
+          # it), and files only people or local tools read.
+          code=$(git diff --name-only "$BASE...HEAD" | grep -v -E '\.md$|^docs/|^changelog\.d/|^tools/changelog/|^apps/dm-desktop/packaging/|^\.gitignore$|^\.editorconfig$|^LICENSE$|^Taskfile\.yml$|^\.github/personal-rules\.yml$|^site/|^tools/site/|^\.github/workflows/pages\.yml$' || true)
           if [ -z "$code" ]; then
             echo "Only documentation changed; skipping the build jobs."
             nothing
