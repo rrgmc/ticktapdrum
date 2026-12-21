@@ -104,6 +104,75 @@ pub(crate) fn record_hit(
     Ok(changes)
 }
 
+/// The take being recorded, numbered so its edits undo as one step, and the MIDI input that was
+/// connected during it.
+///
+/// A take runs while a pattern plays: the pads record with no MIDI input at all. An input that
+/// was connected during the take and goes away ends the take, unless the pads show, which go on
+/// recording.
+#[derive(Debug, Default)]
+pub(crate) struct Takes {
+    /// The number of the take being recorded, while one is.
+    current: Option<u64>,
+    /// How many takes have started, to number the next one.
+    count: u64,
+    /// The MIDI input connected during the current take, by name.
+    input: Option<String>,
+}
+
+/// What became of a take whose MIDI input went away.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum InputGone {
+    /// The input with this name went away, and so the take ended. What was recorded stays.
+    TakeEnded(String),
+    /// The input with this name went away, but the pads show and the take goes on.
+    PadsStillRecord(String),
+}
+
+impl Takes {
+    /// The number of the take being recorded, if one is.
+    pub(crate) fn current(&self) -> Option<u64> {
+        self.current
+    }
+
+    /// Starts a take when `armed` and none runs, and ends the take when not. Called every
+    /// frame, with whether a pattern plays.
+    pub(crate) fn arm(&mut self, armed: bool) {
+        if !armed {
+            self.end();
+        } else if self.current.is_none() {
+            self.count += 1;
+            self.current = Some(self.count);
+        }
+    }
+
+    /// Ends the take, if one runs, without anything to say: Stop, or MIDI in turned off.
+    pub(crate) fn end(&mut self) {
+        self.current = None;
+        self.input = None;
+    }
+
+    /// Follows the MIDI input once per frame: `connected` names it while it is on and
+    /// connected. Says so when an input that was connected during the take goes away.
+    pub(crate) fn check_input(&mut self, connected: Option<&str>, pads: bool) -> Option<InputGone> {
+        if self.current.is_none() {
+            self.input = None;
+            return None;
+        }
+        if let Some(name) = connected {
+            self.input = Some(name.to_owned());
+            return None;
+        }
+        let name = self.input.take()?;
+        if pads {
+            Some(InputGone::PadsStillRecord(name))
+        } else {
+            self.current = None;
+            Some(InputGone::TakeEnded(name))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,6 +357,87 @@ mod tests {
         }
         assert!(history.undo(&mut p));
         assert!(history.undo(&mut p));
+        assert!(!history.can_undo());
+    }
+
+    #[test]
+    fn a_take_without_a_midi_input_runs_from_play_to_stop() {
+        let mut takes = Takes::default();
+        takes.arm(true);
+        let take = takes.current().unwrap();
+        // No input, ever: nothing to say, and the same take every frame.
+        for _ in 0..100 {
+            assert_eq!(takes.check_input(None, true), None);
+            assert_eq!(takes.check_input(None, false), None);
+            takes.arm(true);
+            assert_eq!(takes.current(), Some(take));
+        }
+        takes.arm(false);
+        assert_eq!(takes.current(), None);
+        takes.arm(true);
+        assert_eq!(
+            takes.current(),
+            Some(take + 1),
+            "the next Play is a new take"
+        );
+    }
+
+    #[test]
+    fn an_input_that_goes_away_ends_the_take_unless_the_pads_show() {
+        // Pads hidden: the line, and the take ends.
+        let mut takes = Takes::default();
+        takes.arm(true);
+        assert_eq!(takes.check_input(Some("Keys"), false), None);
+        assert_eq!(
+            takes.check_input(None, false),
+            Some(InputGone::TakeEnded("Keys".into()))
+        );
+        assert_eq!(takes.current(), None);
+        assert_eq!(takes.check_input(None, false), None, "said once");
+
+        // Pads showing: the line, and the take goes on.
+        let mut takes = Takes::default();
+        takes.arm(true);
+        let take = takes.current();
+        takes.check_input(Some("Keys"), true);
+        assert_eq!(
+            takes.check_input(None, true),
+            Some(InputGone::PadsStillRecord("Keys".into()))
+        );
+        assert_eq!(takes.current(), take);
+        assert_eq!(takes.check_input(None, true), None, "said once");
+        takes.arm(true);
+        assert_eq!(takes.current(), take);
+
+        // Turning MIDI in off ends the take quietly, and the next take knows no input.
+        let mut takes = Takes::default();
+        takes.arm(true);
+        takes.check_input(Some("Keys"), false);
+        takes.end();
+        takes.arm(true);
+        assert_eq!(takes.check_input(None, false), None);
+    }
+
+    #[test]
+    fn a_run_of_pad_hits_in_one_take_undoes_as_one_step() {
+        let mut p = Project::new();
+        let mut offered = Offered::default();
+        let mut history = History::default();
+        let mut takes = Takes::default();
+        let key = p.rows()[0].key;
+        let start = p.clone();
+        // One hit a frame for a while, with no MIDI input, as the pads make them.
+        for frame in 0..8 {
+            takes.arm(true);
+            assert_eq!(takes.check_input(None, true), None);
+            let take = takes.current().unwrap();
+            let before = p.clone();
+            record_hit(&mut p, &mut offered, 0, key, 100, frame as f64 * 2.0).unwrap();
+            assert_ne!(p, before);
+            history.record(&before, Group::Recording(take), frame as f64 * 0.1);
+        }
+        assert!(history.undo(&mut p));
+        assert_eq!(p, start);
         assert!(!history.can_undo());
     }
 }

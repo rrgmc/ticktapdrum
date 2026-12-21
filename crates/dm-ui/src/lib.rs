@@ -142,11 +142,8 @@ pub struct DrumApp {
     /// The MIDI output the drums go to, if one is chosen, and the input drum hits come from.
     /// Started beside the engine.
     midi: midi::Midi,
-    /// The number of the take being recorded from the MIDI input, while one is: from Play to
-    /// Stop of a pattern, with the input on and connected.
-    recording: Option<u64>,
-    /// How many takes have started, to number the next one.
-    takes: u64,
+    /// The take being recorded, while a pattern plays, from the pads and the MIDI input.
+    takes: record::Takes,
     /// The drums played on the MIDI input that have no row, shown as inactive rows. This
     /// session's, never saved.
     offered: offered::Offered,
@@ -277,8 +274,7 @@ impl DrumApp {
             export_place: None,
             midi,
             volume,
-            recording: None,
-            takes: 0,
+            takes: record::Takes::default(),
             offered: offered::Offered::default(),
             notice: None,
             notice_kit: None,
@@ -537,12 +533,24 @@ impl DrumApp {
             self.style_transfer(ui.ctx());
             let mut notes: Vec<midi::Note> =
                 self.midi.frame(ui.ctx(), &mut engine).into_iter().collect();
-            // An input that goes away ends the take. What was recorded stays. Its one line
-            // replaces the output's, since a keyboard takes both away at once.
-            if self.recording.is_some() && !self.midi.input_connected() {
-                self.recording = None;
-                let name = self.midi.input_name().unwrap_or_default().to_owned();
-                notes = vec![midi::Note::InputGone(name)];
+            // An input that was connected during the take and goes away ends the take, unless
+            // the pads show and go on recording. What was recorded stays. Its one line replaces
+            // the output's, since a keyboard takes both away at once.
+            let connected = self
+                .midi
+                .input_name()
+                .filter(|_| self.midi.input_connected());
+            match self
+                .takes
+                .check_input(connected, self.pads_view.shows_pads())
+            {
+                Some(record::InputGone::TakeEnded(name)) => {
+                    notes = vec![midi::Note::InputGone(name)];
+                }
+                Some(record::InputGone::PadsStillRecord(name)) => {
+                    notes = vec![midi::Note::InputGonePadsRecord(name)];
+                }
+                None => {}
             }
             for note in notes {
                 let text = note.text();
@@ -1246,7 +1254,7 @@ impl DrumApp {
                 strip::StripEvent::Stop => {
                     engine.stop();
                     self.playing = false;
-                    self.recording = None;
+                    self.takes.end();
                 }
                 strip::StripEvent::MidiIn => {
                     let on = !self.midi.input();
@@ -1257,7 +1265,7 @@ impl DrumApp {
                     // Turning the input off ends the take, without the line about a keyboard
                     // that went away, and takes the drums on offer away with their notes.
                     if !on {
-                        self.recording = None;
+                        self.takes.end();
                         self.offered = offered::Offered::default();
                     }
                 }
@@ -1312,7 +1320,7 @@ impl DrumApp {
                     self.midi.choose_input(device);
                     // A take on the old input ends here, without the line about a device that
                     // went away.
-                    self.recording = None;
+                    self.takes.end();
                 }
                 menu::MenuEvent::MidiVolume { percent, keep } => {
                     self.midi.set_volume(engine, percent);
@@ -2174,13 +2182,7 @@ impl DrumApp {
         let input = self.midi.input_connected();
         // A take runs from Play to Stop of a pattern. Anything that stops the pattern looping
         // ends it: Stop, a song that is played, a groove preview, opening a project.
-        let armed = takes_record(self.playing, self.mode);
-        if !armed {
-            self.recording = None;
-        } else if self.recording.is_none() {
-            self.takes += 1;
-            self.recording = Some(self.takes);
-        }
+        self.takes.arm(takes_record(self.playing, self.mode));
         if input && !self.playing {
             // The interface may otherwise draw only on input, and a key's flash must show at
             // once.
@@ -2198,7 +2200,7 @@ impl DrumApp {
             }
         }
         self.ctx.request_repaint();
-        let Some(take) = self.recording else {
+        let Some(take) = self.takes.current() else {
             return;
         };
         let slot = self.project.patterns()[self.current].slot();

@@ -14,3 +14,6 @@ pads-record-tip = Tocar grava o que você toca nos pads.
 # A mesma, enquanto a entrada MIDI também grava. $device é o nome da entrada, como o sistema
 # informa.
 pads-record-tip-midi = Tocar grava o que você toca nos pads e em { $device }.
+# Aviso de uma linha: a entrada MIDI sumiu enquanto um padrão gravava, mas os pads aparecem e
+# continuam gravando. $device é o nome da entrada, como o sistema informa.
+pads-midi-input-gone = { $device } não está mais disponível. Os pads continuam gravando.

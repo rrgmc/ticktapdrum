@@ -14,3 +14,6 @@ pads-record-tip = Playing records what you play on the pads.
 # The same while the MIDI input records too. $device is the input's name, as the system reports
 # it.
 pads-record-tip-midi = Playing records what you play on the pads and on { $device }.
+# A one-line notice: the MIDI input went away while a pattern recorded, but the pads show and go
+# on recording. $device is the input's name, as the system reports it.
+pads-midi-input-gone = { $device } is gone. The pads still record.
