@@ -1,1 +1,0 @@
-- A Tap button in the tempo pop-up: tap it in time with a song to set the tempo.

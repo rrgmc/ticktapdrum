@@ -9,6 +9,20 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-21
+
+### Added
+
+- Drum pads: a big pad for each drum, with its picture, to play with your fingers. The new Pads
+  button shows them on half the screen, under or beside the grid, then on the whole screen, then
+  goes back to the grid.
+- While a pattern plays, what you play on the pads is recorded into it, each hit on the nearest
+  step, as MIDI in records. One Undo takes back the whole take. With soft or loud steps chosen,
+  the bottom of a pad plays soft and the top plays loud.
+- On a computer, the keys 1 to 0, Q to P, A to L and Z to M play the pads, and each pad shows its
+  key.
+- A Tap button in the tempo pop-up: tap it in time with a song to set the tempo.
+
 ## [1.8.1] - 2026-12-17
 
 ### Changed
@@ -189,7 +203,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.1...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.6.0...v1.7.0
