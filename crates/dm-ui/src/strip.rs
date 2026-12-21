@@ -1,22 +1,25 @@
 //! The one row of buttons at the top: Play, MIDI in while a MIDI output is connected, the
-//! pattern, the bar, the tempo, the step levels, Sound kits, Undo, Redo and the menu. See "One
-//! control strip" in `docs/DESIGN.md`.
+//! pattern, the bar, the tempo, the step levels, Pads, Sound kits, Undo, Redo and the menu. See
+//! "One control strip" in `docs/DESIGN.md`.
 //!
 //! The row never wraps and never scrolls. It measures what fits: first an icon and a word on
 //! every button, then icons only. If the icons still do not fit, Redo, then Sound kits, then the
-//! tempo, then Undo leave the row, and the menu offers them instead. The step levels button always stays, and so
-//! does MIDI in while it shows; with both, the fewest buttons fit a phone 375 points wide.
+//! tempo, then Undo leave the row, and the menu offers them instead. Then the buttons pack
+//! closer, and the pattern button loses its arrow. Pads leaves last, for a phone 375 points wide
+//! with MIDI in showing. The step levels button always stays, and so does MIDI in while it
+//! shows.
 
 use egui::{CornerRadius, Response, RichText, Vec2};
 
 use dm_project::StepLevels;
 
 use crate::icons;
+use crate::pads::PadsView;
 use crate::widgets::{self, ICON_SIZE, TAP, TEXT_SIZE};
 
 /// The size of the keyboard mark on Play while a MIDI output is chosen.
 const MIDI_MARK_SIZE: f32 = 13.0;
-/// The red of the dot on Play while playing a pattern records from the MIDI input.
+/// The red of the dot on Play while playing a pattern records from the MIDI input or the pads.
 const RECORD_RED: egui::Color32 = egui::Color32::from_rgb(214, 40, 40);
 
 /// What Play plays.
@@ -42,6 +45,8 @@ pub(crate) enum StripEvent {
     NextPage,
     /// Move to the next choice of step levels.
     StepLevels,
+    /// Move to the next view: the grid, half screen pads, full screen pads.
+    Pads,
     /// Open the Sound kits dialog.
     SoundKits,
     Undo,
@@ -86,9 +91,12 @@ pub(crate) struct StripState<'a> {
     /// keyboard mark: filled while the drums go to the output, struck through while they play on
     /// this device because the output is not connected.
     pub(crate) midi_device: Option<(&'a str, bool)>,
-    /// The MIDI input playing a pattern records from, if one is on and connected. Play then
+    /// What playing a pattern records from, said as Play's hover text, when it records: from
+    /// the MIDI input while it is on and connected, and from the pads while they show. Play then
     /// carries a small red dot.
-    pub(crate) recording_from: Option<&'a str>,
+    pub(crate) record_tip: Option<&'a str>,
+    /// What the screen shows under the strip, for the Pads button.
+    pub(crate) pads: PadsView,
     /// Whether the MIDI input is on, and its name. `None` hides the MIDI in button: the input is
     /// not connected.
     pub(crate) midi_in: Option<(bool, &'a str)>,
@@ -101,6 +109,7 @@ pub(crate) struct Hidden {
     pub(crate) kits: bool,
     pub(crate) tempo: bool,
     pub(crate) undo: bool,
+    pub(crate) pads: bool,
 }
 
 pub(crate) struct StripOutput {
@@ -121,6 +130,8 @@ pub(crate) struct StripOutput {
 struct Metrics {
     /// Show a word beside each icon.
     words: bool,
+    /// Show the arrow on the pattern button, which says it opens a pop-up.
+    caret: bool,
     /// The narrowest a button may be.
     min_width: f32,
     /// The width of each arrow on the bar button.
@@ -131,6 +142,7 @@ struct Metrics {
 
 const WITH_WORDS: Metrics = Metrics {
     words: true,
+    caret: true,
     min_width: TAP,
     arrow_width: 40.0,
     gap: 8.0,
@@ -140,9 +152,20 @@ const WITH_WORDS: Metrics = Metrics {
 /// least 44 points wide, the size iOS asks for.
 const ICONS_ONLY: Metrics = Metrics {
     words: false,
+    caret: true,
     min_width: 44.0,
     arrow_width: 34.0,
     gap: 4.0,
+};
+
+/// The last resort, with every button that can leave gone: closer still, narrower bar arrows and
+/// no arrow on the pattern button, so Pads fits beside the rest on a phone 360 points wide.
+const TIGHT: Metrics = Metrics {
+    words: false,
+    caret: false,
+    min_width: 44.0,
+    arrow_width: 30.0,
+    gap: 2.0,
 };
 
 /// The texts on the buttons, for one way of drawing the row.
@@ -157,6 +180,7 @@ struct Texts {
     bar: RichText,
     tempo: RichText,
     levels: RichText,
+    pads: RichText,
     kits: RichText,
     undo: RichText,
     redo: RichText,
@@ -164,7 +188,8 @@ struct Texts {
 }
 
 /// `short_play` shows the plain play word in song mode, which is shorter than "Play song".
-fn texts(ui: &egui::Ui, state: &StripState, words: bool, short_play: bool) -> Texts {
+fn texts(ui: &egui::Ui, state: &StripState, m: Metrics, short_play: bool) -> Texts {
+    let words = m.words;
     let word = |w: String| if words { w } else { String::new() };
     let play_word = match (state.playing, state.mode) {
         (true, _) => tr!("strip-stop"),
@@ -182,10 +207,10 @@ fn texts(ui: &egui::Ui, state: &StripState, words: bool, short_play: bool) -> Te
     } else {
         icons::PLAY
     };
-    let pattern = if words {
-        format!("{} {}", state.pattern, icons::CARET_DOWN)
-    } else {
-        format!("{}{}", state.pattern, icons::CARET_DOWN)
+    let pattern = match (words, m.caret) {
+        (true, _) => format!("{} {}", state.pattern, icons::CARET_DOWN),
+        (false, true) => format!("{}{}", state.pattern, icons::CARET_DOWN),
+        (false, false) => state.pattern.to_string(),
     };
     let bar_size = if words { TEXT_SIZE } else { ICON_SIZE - 4.0 };
     let levels_word = match state.step_levels {
@@ -196,6 +221,12 @@ fn texts(ui: &egui::Ui, state: &StripState, words: bool, short_play: bool) -> Te
     // The icon is painted (see `paint_levels`); the spaces leave room for it.
     let levels = if words {
         RichText::new(format!("{}{levels_word}", levels_room(ui))).size(TEXT_SIZE)
+    } else {
+        RichText::new(LEVELS_ROOM_ICON_ONLY).size(ICON_SIZE)
+    };
+    // The icon is painted (see `paint_pads`), as the step levels icon is, and is as wide.
+    let pads = if words {
+        RichText::new(format!("{}{}", levels_room(ui), tr!("pads-button"))).size(TEXT_SIZE)
     } else {
         RichText::new(LEVELS_ROOM_ICON_ONLY).size(ICON_SIZE)
     };
@@ -210,6 +241,7 @@ fn texts(ui: &egui::Ui, state: &StripState, words: bool, short_play: bool) -> Te
         bar: RichText::new(bar_text(&state.bars, words)).size(bar_size),
         tempo: widgets::label(icons::METRONOME, &format!("{:.0}", state.bpm)),
         levels,
+        pads,
         kits: widgets::label(icons::SPEAKER_HIGH, &word(tr!("strip-sound-kits"))),
         undo: widgets::label(icons::UNDO, &word(tr!("strip-undo"))),
         redo: widgets::label(icons::REDO, &word(tr!("strip-redo"))),
@@ -256,6 +288,9 @@ fn row_width(ui: &egui::Ui, t: &Texts, m: Metrics, hidden: Hidden) -> f32 {
         widths.push(width(ui, &t.tempo, m.min_width));
     }
     widths.push(width(ui, &t.levels, m.min_width));
+    if !hidden.pads {
+        widths.push(width(ui, &t.pads, m.min_width));
+    }
     if !hidden.kits {
         widths.push(width(ui, &t.kits, m.min_width));
     }
@@ -271,48 +306,41 @@ fn row_width(ui: &egui::Ui, t: &Texts, m: Metrics, hidden: Hidden) -> f32 {
 
 /// Picks the first way of drawing the row that fits `available` points.
 fn plan(ui: &egui::Ui, state: &StripState, available: f32) -> (Metrics, Texts, Hidden) {
-    let full = texts(ui, state, true, false);
+    let full = texts(ui, state, WITH_WORDS, false);
     if row_width(ui, &full, WITH_WORDS, Hidden::default()) <= available {
         return (WITH_WORDS, full, Hidden::default());
     }
     // In song mode "Play song" can be all that keeps the words from fitting.
-    let short = texts(ui, state, true, true);
+    let short = texts(ui, state, WITH_WORDS, true);
     if short.play_short && row_width(ui, &short, WITH_WORDS, Hidden::default()) <= available {
         return (WITH_WORDS, short, Hidden::default());
     }
-    let icons = texts(ui, state, false, false);
-    let steps = [
-        Hidden::default(),
-        Hidden {
-            redo: true,
-            ..Hidden::default()
-        },
-        Hidden {
-            redo: true,
-            kits: true,
-            ..Hidden::default()
-        },
-        Hidden {
-            redo: true,
-            kits: true,
-            tempo: true,
-            undo: false,
-        },
-    ];
-    for hidden in steps {
+    let icons = texts(ui, state, ICONS_ONLY, false);
+    let redo = Hidden {
+        redo: true,
+        ..Hidden::default()
+    };
+    let kits = Hidden { kits: true, ..redo };
+    let tempo = Hidden {
+        tempo: true,
+        ..kits
+    };
+    let undo = Hidden {
+        undo: true,
+        ..tempo
+    };
+    for hidden in [Hidden::default(), redo, kits, tempo, undo] {
         if row_width(ui, &icons, ICONS_ONLY, hidden) <= available {
             return (ICONS_ONLY, icons, hidden);
         }
     }
-    // The fewest buttons. On a screen narrower than any phone they run past the right edge
-    // rather than wrap.
-    let hidden = Hidden {
-        redo: true,
-        kits: true,
-        tempo: true,
-        undo: true,
-    };
-    (ICONS_ONLY, icons, hidden)
+    // The fewest buttons, packed closer; then without Pads, which the menu offers instead. On a
+    // screen narrower than any phone they run past the right edge rather than wrap.
+    let tight = texts(ui, state, TIGHT, false);
+    if row_width(ui, &tight, TIGHT, undo) <= available {
+        return (TIGHT, tight, undo);
+    }
+    (TIGHT, tight, Hidden { pads: true, ..undo })
 }
 
 /// Draws the strip. Taps that need no pop-up come back as events.
@@ -385,8 +413,8 @@ pub(crate) fn ui(ui: &mut egui::Ui, state: &StripState) -> StripOutput {
         };
         // While what is played on the MIDI input is recorded, a small red dot sits beside the
         // keyboard mark: playing a pattern records.
-        let play = match state.recording_from {
-            Some(device) => {
+        let play = match state.record_tip {
+            Some(tip) => {
                 let beside = if state.midi_device.is_some() {
                     MIDI_MARK_SIZE + 5.0
                 } else {
@@ -395,7 +423,7 @@ pub(crate) fn ui(ui: &mut egui::Ui, state: &StripState) -> StripOutput {
                 let centre = play.rect.right_top() + Vec2::new(-10.0 - beside, 10.0);
                 ui.painter()
                     .circle_filled(centre, MIDI_MARK_SIZE / 2.0 - 1.0, RECORD_RED);
-                play.on_hover_text(tr!("strip-record-tip", device = device))
+                play.on_hover_text(tip)
             }
             None => play,
         };
@@ -455,6 +483,22 @@ pub(crate) fn ui(ui: &mut egui::Ui, state: &StripState) -> StripOutput {
             let levels = levels.on_hover_text(explained);
             if levels.clicked() {
                 events.push(StripEvent::StepLevels);
+            }
+        }
+
+        // The pads: grid, half screen, full screen. Lit while the pads show.
+        if !hidden.pads {
+            let pads = ui.add(
+                egui::Button::new(t.pads.clone())
+                    .min_size(size)
+                    .selected(state.pads.shows_pads()),
+            );
+            paint_pads(ui, &pads, state.pads, m.words);
+            if pads
+                .on_hover_text(crate::pads::button_tip(state.pads))
+                .clicked()
+            {
+                events.push(StripEvent::Pads);
             }
         }
 
@@ -660,5 +704,111 @@ fn paint_levels(ui: &egui::Ui, button: &Response, levels: StepLevels, words: boo
                 egui::StrokeKind::Inside,
             );
         }
+    }
+}
+
+/// The Pads icon: four pads in a square, drawn where the step levels icon would be. Outlined
+/// while the grid shows alone; the lower two filled with pads on half the screen, under the grid;
+/// all four filled with pads on the whole screen. So it reads like the screen it stands for.
+fn paint_pads(ui: &egui::Ui, button: &Response, view: PadsView, words: bool) {
+    let color = ui.style().interact(button).fg_stroke.color;
+    let side = (LEVELS_WIDTH - LEVELS_GAP) / 2.0;
+    let left = if words {
+        button.rect.left() + LEVELS_LEFT
+    } else {
+        button.rect.center().x - LEVELS_WIDTH / 2.0
+    };
+    let top = button.rect.center().y - LEVELS_WIDTH / 2.0;
+    for i in 0..4 {
+        let (column, row) = (i % 2, i / 2);
+        let min = egui::pos2(
+            left + column as f32 * (side + LEVELS_GAP),
+            top + row as f32 * (side + LEVELS_GAP),
+        );
+        let rect = egui::Rect::from_min_size(min, Vec2::splat(side));
+        let filled = match view {
+            PadsView::Grid => false,
+            PadsView::Half => row == 1,
+            PadsView::Full => true,
+        };
+        if filled {
+            ui.painter().rect_filled(rect, CornerRadius::same(2), color);
+        } else {
+            ui.painter().rect_stroke(
+                rect,
+                CornerRadius::same(2),
+                egui::Stroke::new(1.5, color),
+                egui::StrokeKind::Inside,
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(midi_in: bool, pads: PadsView) -> StripState<'static> {
+        StripState {
+            playing: false,
+            mode: Mode::Pattern,
+            pattern: 'A',
+            pattern_heard: false,
+            bars: BarView {
+                first: 0,
+                shown: 1,
+                total: 4,
+                half: Some(0),
+                playing_half: None,
+                can_prev: false,
+                can_next: true,
+            },
+            bpm: 120.0,
+            can_undo: true,
+            can_redo: true,
+            step_levels: StepLevels::LoudAndSoft,
+            midi_device: None,
+            record_tip: None,
+            midi_in: midi_in.then_some((true, "Keyboard")),
+            pads,
+        }
+    }
+
+    /// How `plan` draws the row in `available` points, in the app's fonts: the metrics' gap,
+    /// what it hides, and how wide the row is.
+    fn planned(midi_in: bool, available: f32) -> (f32, Hidden, f32) {
+        let ctx = egui::Context::default();
+        crate::icons::install(&ctx);
+        let mut result = (0.0, Hidden::default(), 0.0);
+        for _ in 0..2 {
+            // The first frame loads the fonts.
+            let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+                let state = state(midi_in, PadsView::Half);
+                let (m, t, hidden) = plan(ui, &state, available);
+                result = (m.gap, hidden, row_width(ui, &t, m, hidden));
+            });
+            // Nothing draws here, so the font textures are never uploaded.
+            output.textures_delta.clear();
+        }
+        result
+    }
+
+    #[test]
+    fn the_fewest_buttons_and_pads_fit_a_phone() {
+        // Android's narrowest common phones are 360 points wide, less the app's padding of 8 on
+        // each side. Pads stays, with everything that can leave in the menu.
+        let (_, hidden, width) = planned(false, 360.0 - 16.0);
+        assert!(width <= 344.0, "{width}");
+        assert!(hidden.undo && hidden.tempo && hidden.kits && hidden.redo);
+        assert!(!hidden.pads);
+        // MIDI in shows on desktops and iOS only. On an iPhone 375 points wide it pushes Pads
+        // into the menu.
+        let (_, hidden, width) = planned(true, 375.0 - 16.0);
+        assert!(width <= 359.0, "{width}");
+        assert!(hidden.pads);
+        // A desktop window has room for everything, with words.
+        let (gap, hidden, _) = planned(true, 1200.0);
+        assert_eq!(hidden, Hidden::default());
+        assert_eq!(gap, WITH_WORDS.gap);
     }
 }

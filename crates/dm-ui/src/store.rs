@@ -17,6 +17,7 @@ use dm_project::{FILE_EXTENSION, InvalidReason, LoadError, Project, from_json, t
 use crate::files::{Target, write_atomic};
 use crate::i18n::Locale;
 
+use crate::pads::PadsView;
 use crate::pictures::RowLabels;
 
 const AUTOSAVE: &str = "autosave";
@@ -43,6 +44,9 @@ const MIDI_INPUT_DEVICE: &str = "midi.input.device";
 const SOUNDFONT: &str = "soundfont";
 /// Holds how row names show, when not as names.
 const ROW_LABELS: &str = "row.labels";
+/// Holds whether the drum pads show on half the screen or the whole of it. Missing while the
+/// grid shows alone, the default.
+const PADS_VIEW: &str = "pads.view";
 /// Holds "on" or "off" for the bar strip under the buttons. Missing until the person chooses,
 /// when the screen's size decides.
 const BAR_STRIP: &str = "bar.strip";
@@ -399,6 +403,26 @@ impl Store {
         }
         fs::create_dir_all(&self.dir).map_err(folder_error)?;
         fs::write(path, labels.as_str()).map_err(write_error)
+    }
+
+    /// What the screen shows under the strip: the grid, or the drum pads on half or all of it.
+    /// A device setting, not part of any project.
+    pub(crate) fn pads_view(&self) -> PadsView {
+        fs::read_to_string(self.dir.join(PADS_VIEW))
+            .map(|text| PadsView::from_str(&text))
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn set_pads_view(&self, view: PadsView) -> Result<(), String> {
+        let path = self.dir.join(PADS_VIEW);
+        if view == PadsView::Grid {
+            return match fs::remove_file(path) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => Err(delete_error(e)),
+                _ => Ok(()),
+            };
+        }
+        fs::create_dir_all(&self.dir).map_err(folder_error)?;
+        fs::write(path, view.as_str()).map_err(write_error)
     }
 
     /// What the update check needs to remember: whether automatic checks are on, when the last
@@ -902,5 +926,18 @@ mod tests {
         // Names leaves no file behind, and setting it twice is fine.
         store.set_row_labels(RowLabels::Names).unwrap();
         assert_eq!(store.row_labels(), RowLabels::Names);
+    }
+
+    #[test]
+    fn the_pads_view_setting_is_kept() {
+        let store = temp_store("pads-view");
+        assert_eq!(store.pads_view(), PadsView::Grid);
+        for view in [PadsView::Half, PadsView::Full, PadsView::Grid] {
+            store.set_pads_view(view).unwrap();
+            assert_eq!(store.pads_view(), view);
+        }
+        // The grid leaves no file behind, and setting it twice is fine.
+        store.set_pads_view(PadsView::Grid).unwrap();
+        assert!(!store.dir.join(PADS_VIEW).exists());
     }
 }

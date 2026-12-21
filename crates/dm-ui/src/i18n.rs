@@ -105,6 +105,7 @@ locale_files!(
     "errors.ftl",
     "keyboard.ftl",
     "updates.ftl",
+    "pads.ftl",
 );
 
 /// The message `id` in `locale`, with `args` filled in. A message that does not exist shows as

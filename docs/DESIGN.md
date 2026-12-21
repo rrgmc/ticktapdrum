@@ -2152,17 +2152,87 @@ that keep this app simple. Four are kept as proposals; none is planned as a mile
 
 ### Drum pads
 
-- **A pads view: big drum pads to play with a finger**, each with the row's picture
-  (`pictures.rs`) and colour, larger than in the grid. It is more fun to play than to place
-  notes, and it suits children.
-- **Full or half screen.** Half screen keeps the grid above the pads, so a hit shows on its step
-  while the pattern plays; full screen gives the pads all the room.
-- **Playing pads while the pattern plays records**, as MIDI in does: each hit lands on the
-  nearest step, at the level the step levels button gives. Stopped, the pads only play. This
-  gives Android, which has no MIDI in yet, a way to record by playing.
-- On a desktop, number or letter keys could play the pads too (Hydrogen's Virtual Keyboard).
-- Risk: touch-to-sound latency on Android may make hits land late. Measure it before building,
-  and correct recorded hits by the measured delay.
+Decided and built on 2026-12-21. The proposal was: big pads to play with a finger, on half the
+screen or all of it, recording while the pattern plays as MIDI in does, and keys on a desktop.
+What was built:
+
+- **A Pads button in the strip** moves through three views: the grid alone, the pads on half
+  the screen, the pads on the whole screen, then back to the grid. Its icon is painted like the
+  step levels icon: four small pads in a square, outlined for the grid, the lower two filled for
+  half screen and all four for full screen, and the button is lit while the pads show. With
+  room it reads "Pads". It sits after the step levels button. The view is a device setting,
+  kept in the data folder as `pads.view` (missing means the grid), like the row labels.
+- **The strip still fits a phone.** With Pads the fewest buttons (Play, the pattern, the bar,
+  step levels, Pads and ☰) are 48 points wider. When even icons do not fit with Undo in ☰, a
+  last way of drawing packs the buttons 2 points apart instead of 4, narrows the bar arrows
+  from 34 to 30 points and drops the arrow on the pattern button; that fits 344 points, a
+  360-point Android phone less its padding. Only after that does Pads leave the strip, for an
+  iPhone 375 points wide with MIDI in showing; ☰ then offers "Pads" on its top line beside Undo
+  and the tempo. A test measures this in the app's fonts (`strip.rs`), which needed egui's
+  default fonts as a dev-dependency of `dm-ui`.
+- **Half screen keeps the grid above the pads**, so a hit shows on its step while the pattern
+  plays. Each takes half the height; the grid keeps its bar indicator under it. When that would
+  make the grid's rows shorter than 24 points on a screen wider than tall, such as a phone in
+  landscape, the grid goes on the left and the pads on the right instead. The grid then works
+  out its steps from its own half, so it may show half a bar where it would otherwise show a
+  whole one. **Full screen** gives the pads all the room under the strip, without the bar
+  thumbnails and the bar indicator; a row's pop-up closes on the way there.
+- **One pad per row, in row order**, laid out in the columns and lines that give the largest
+  pads, then the fewest empty places, then the squarest pads. A last line that is not full is
+  centred. Eight rows make three columns on half a phone in portrait and two on the whole of it.
+  Each pad has the row's colour as a tint and a border, its picture, and its name under it
+  unless the instruments show as pictures alone. A drum on offer from MIDI in has no pad.
+- **A pad flashes** in its colour when hit: by a finger, a key or MIDI in. A touched pad lights
+  at once; the engine's report of the hit, a block later, lights both the pad and the row's name
+  in the grid.
+- **A muted row's pad plays silently.** As with MIDI in, a hit goes through the row's gain, so a
+  row silenced by mute or solo makes no sound, but its pad still records. Its pad is faded and
+  carries the row's M or S badge, and a drum the kit has no sound for gets the struck-through
+  speaker, as in the grid.
+- **A pad plays when the finger goes down**, never when it lifts. Every finger counts: egui
+  reports each finger as a touch event, and the first one also as a mouse press, which is
+  skipped so it does not play twice. So two fingers on two pads both play. A press over a window
+  that covers the pads, such as a notice, is that window's.
+- **Playing pads while a pattern plays records**, exactly as MIDI in does: each take, from Play
+  to Stop, is one undo step (`Group::Recording`); hits land on the nearest step of the pattern
+  being edited, swing included; recording only adds and keeps the louder level; never in the
+  song; stopped, the pads only play. A take now starts whenever a pattern plays, MIDI input or
+  not: the input's hits arrive only while MIDI in is on, so that changes nothing for MIDI in.
+  Play's red dot shows while the pads show, with the hover text "Playing records what you play
+  on the pads".
+- **The pads go through MIDI in's path.** `Engine::live_hit(key, velocity, at)` sends a live
+  hit through the command queue the interface already owns, dropped when the queue is full as a
+  tap's hit is. The audio thread plays it at the row's gain, sends it to MIDI out, and reports it
+  to `take_heard_hits` with the position the player was hearing at `at`, as it does a MIDI
+  input's hit. The interface records from those reports, whichever the source.
+- **The step levels give the pads level zones.** "The level the step levels button gives" was
+  read as: the levels the button offers are where the pad is hit. With on and off, a pad plays
+  normal everywhere. With soft, its bottom third plays soft. With loud and soft, its top third
+  plays loud and its bottom third soft. Faint lines across the pad mark the zones. The
+  velocities are the step levels themselves (100, 60, 127), so recording keeps each level as
+  played and the sound matches. A key plays normal.
+- **Touch latency: a correction is built in, set to 0.** `TOUCH_DELAY_SECONDS` in `pads.rs`
+  dates every touch that much earlier before it goes to the engine, so the reported position,
+  and the recorded step, move back with it. At 120 BPM a value of 0.0625 would move a hit half a
+  step. It applies to touches only, not to the mouse or keys. **To be measured on a real
+  phone**; the emulator cannot. The proposal asked for the measurement first; the user chose to
+  build first and measure later.
+- **On a desktop, keys play the pads**: 1 to 0 for the first ten, then Q to P, A to L and Z to
+  M, 36 in all, enough for the most rows a project can have. Each pad shows its key, small, in
+  its top left corner, on desktops only. A key plays only while the pads show, nothing is open
+  over them and no text box has the keyboard; Ctrl, Alt and Command keys are left alone, so Undo
+  and Save still work, and Space still plays. The keys are the logical keys, so on an AZERTY
+  keyboard the hints show the keys as printed.
+- **Checked:** unit tests for the pad layout, the arrangement, the keys, the level zones, the
+  touch correction, the view setting, the strip's fit, a take armed without a MIDI input, and in
+  `dm-audio` a live hit from the interface played and reported with its heard position, and a
+  hit dated earlier reported that much earlier in the beat. The desktop app started with the
+  half screen view and ran without error.
+- **Not checked:** how the pads look and feel on a screen (desktop, the Android emulator or a
+  phone); two fingers at once on a real touch screen; the touch delay on a phone; anybody
+  listening to pad hits, or recording with them while the pattern plays; macOS, Linux and iOS.
+  A project with two rows on the same drum records the second row's pad onto the first, as MIDI
+  in would.
 
 ### Left out
 

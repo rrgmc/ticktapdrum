@@ -6,7 +6,8 @@
 //! nothing.
 //!
 //! The screen is one strip of buttons at the top and the grid below it (`strip.rs`). Everything
-//! else opens in a pop-up or a dialog over the grid, never in its place.
+//! else opens in a pop-up or a dialog over the grid, never in its place. The drum pads
+//! (`pads.rs`) can share the screen with the grid, or take it all.
 //!
 //! How much of a pattern the grid shows follows the width the app actually has, never the kind
 //! of device, so an iPad in Split View gets the phone layout and a wide desktop window the
@@ -34,6 +35,7 @@ mod logo;
 mod menu;
 mod midi;
 mod offered;
+mod pads;
 mod paste_tab;
 mod patterns;
 mod picker;
@@ -99,6 +101,11 @@ pub struct DrumApp {
     loop_bar: Option<usize>,
     /// How row names show: names, pictures and names, or pictures. A device setting.
     row_labels: pictures::RowLabels,
+    /// Whether the drum pads show, on half the screen or all of it. A device setting, kept in
+    /// the store.
+    pads_view: pads::PadsView,
+    /// The drum pads.
+    pads: pads::Pads,
     /// Whether row names show the keyboard key that plays each drum while MIDI in is on. A
     /// device setting, kept in the store.
     key_names: bool,
@@ -247,6 +254,8 @@ impl DrumApp {
             follow: true,
             loop_bar: None,
             row_labels,
+            pads_view: store.pads_view(),
+            pads: pads::Pads::default(),
             key_names: store.key_names(),
             bar_line,
             grid: grid::Grid::default(),
@@ -803,9 +812,23 @@ impl DrumApp {
         }
         self.current = self.current.min(self.project.patterns().len() - 1);
 
+        // What shows under the strip: the grid alone, the pads alone, or both, the grid above or
+        // beside the pads. The grid's part of the screen decides which steps it shows.
+        let available = ui.available_size();
+        let arrangement = pads::arrange(
+            self.pads_view,
+            available - egui::vec2(0.0, widgets::TAP + 4.0),
+            self.project.rows().len(),
+        );
+        let grid_guess = pads::grid_rect(
+            arrangement,
+            egui::Rect::from_min_size(egui::Pos2::ZERO, available),
+        )
+        .map_or(available, |rect| rect.size());
+
         // Which steps the grid shows. A short screen, such as a phone in landscape, allows
         // narrower steps, so a whole bar fits and the short rows are not split again.
-        let width = ui.available_width();
+        let width = grid_guess.x;
         let short = ui.available_height() < SHORT;
         let min_step = if short {
             COMPACT_MIN_STEP_WIDTH
@@ -816,7 +839,7 @@ impl DrumApp {
         // The grid's height is not known yet: the strip and the bar line come first. The height
         // left now is a little more, so near the edge the guess may pick the narrower column.
         let rows_tall = grid::row_height(
-            ui.available_height() - bars::INDICATOR_HEIGHT - bars::INDICATOR_GAP,
+            grid_guess.y - bars::INDICATOR_HEIGHT - bars::INDICATOR_GAP,
             self.project.rows().len() + self.offered.len(),
         );
         let labels = grid::label_width(
@@ -842,7 +865,18 @@ impl DrumApp {
             .filter(|p| split && heard && p.step / STEPS_PER_BAR == self.view_bar)
             .map(|p| (p.step % STEPS_PER_BAR) / (STEPS_PER_BAR / 2));
 
-        // The strip.
+        // The strip. Play carries a red dot while playing a pattern records: from the MIDI
+        // input while it is on, and from the pads while they show.
+        let midi_recording = self
+            .midi
+            .input_name()
+            .filter(|_| self.midi.input_connected());
+        let record_tip = match (self.pads_view.shows_pads(), midi_recording) {
+            (true, Some(device)) => Some(tr!("pads-record-tip-midi", device = device)),
+            (true, None) => Some(tr!("pads-record-tip")),
+            (false, Some(device)) => Some(tr!("strip-record-tip", device = device)),
+            (false, None) => None,
+        };
         let can_redo = self.history.can_redo();
         let state = strip::StripState {
             playing: self.playing,
@@ -867,10 +901,8 @@ impl DrumApp {
             can_redo,
             step_levels: self.project.step_levels(),
             midi_device: self.midi.choice().map(|name| (name, self.midi.connected())),
-            recording_from: self
-                .midi
-                .input_name()
-                .filter(|_| self.midi.input_connected()),
+            record_tip: record_tip.as_deref(),
+            pads: self.pads_view,
             midi_in: self.midi.input_open().then(|| {
                 (
                     self.midi.input(),
@@ -887,9 +919,10 @@ impl DrumApp {
             self.set_loop_bar(engine, None);
         }
         self.bar_strip.looped = self.loop_bar;
-        // The bar thumbnails, all the time, when the setting says so.
+        // The bar thumbnails, all the time, when the setting says so, unless the pads take the
+        // whole screen.
         let bar_line = self.bar_line.unwrap_or_else(|| bar_line_default(ui.ctx()));
-        let line_shown = bar_line;
+        let line_shown = bar_line && self.pads_view.shows_grid();
         let line_events = if line_shown {
             let events = self.bar_strip.line(
                 ui,
@@ -986,6 +1019,7 @@ impl DrumApp {
                 bar_line,
             },
             hidden: strip.hidden,
+            pads: self.pads_view,
             can_undo: self.history.can_undo(),
             can_redo,
             bpm: self.project.tempo,
@@ -1085,33 +1119,55 @@ impl DrumApp {
         let sounding = self.sounding_keys(engine);
         self.grid.set_sounding(sounding);
         let grid_playhead = playhead.filter(|_| heard).map(|p| p.step);
-        // The grid takes the rest of the screen but a thin line at the bottom, the bar
-        // indicator, which is inside the safe area so a phone's gesture bar does not hide it.
+        // The grid takes its part of the rest of the screen but a thin line at the bottom, the
+        // bar indicator, which is inside the safe area so a phone's gesture bar does not hide
+        // it. The pads take the other part.
         let rest = ui.available_rect_before_wrap();
-        let indicator_top = rest.bottom() - bars::INDICATOR_HEIGHT;
-        let grid_rect = egui::Rect::from_min_max(
-            rest.min,
-            egui::pos2(rest.right(), indicator_top - bars::INDICATOR_GAP),
-        );
-        let grid_events = ui
-            .scope_builder(egui::UiBuilder::new().max_rect(grid_rect), |ui| {
-                self.grid.ui(
+        let grid_events = match pads::grid_rect(arrangement, rest) {
+            Some(area) => {
+                let indicator_top = area.bottom() - bars::INDICATOR_HEIGHT;
+                let grid_rect = egui::Rect::from_min_max(
+                    area.min,
+                    egui::pos2(area.right(), indicator_top - bars::INDICATOR_GAP),
+                );
+                let events = ui
+                    .scope_builder(egui::UiBuilder::new().max_rect(grid_rect), |ui| {
+                        self.grid.ui(
+                            ui,
+                            &self.project,
+                            &self.offered,
+                            &self.project.patterns()[self.current],
+                            view,
+                            grid_playhead,
+                        )
+                    })
+                    .inner;
+                bars::indicator(
                     ui,
-                    &self.project,
-                    &self.offered,
-                    &self.project.patterns()[self.current],
-                    view,
-                    grid_playhead,
-                )
-            })
-            .inner;
-        bars::indicator(
-            ui,
-            egui::Rect::from_min_max(egui::pos2(rest.left(), indicator_top), rest.max),
-            pattern_bars,
-            // The bar being heard; while this pattern is not playing, the bars the grid shows.
-            playing_bar.map_or(shown.clone(), |bar| bar..bar + 1),
-        );
+                    egui::Rect::from_min_max(egui::pos2(area.left(), indicator_top), area.max),
+                    pattern_bars,
+                    // The bar being heard; while this pattern is not playing, the bars the grid
+                    // shows.
+                    playing_bar.map_or(shown.clone(), |bar| bar..bar + 1),
+                );
+                events
+            }
+            None => Vec::new(),
+        };
+        let pad_hits = match pads::pads_rect(arrangement, rest) {
+            Some(area) => {
+                self.pads
+                    .set_blocked(other_open || self.row_popup.is_open());
+                self.pads.set_step_levels(self.project.step_levels());
+                self.pads.set_row_labels(self.row_labels);
+                self.pads.set_sounding(sounding);
+                ui.scope_builder(egui::UiBuilder::new().max_rect(area), |ui| {
+                    self.pads.ui(ui, &self.project)
+                })
+                .inner
+            }
+            None => Vec::new(),
+        };
         for event in &grid_events {
             if let grid::GridEvent::OpenRow { row, rect } = event {
                 self.row_popup.open(*row, *rect);
@@ -1120,6 +1176,25 @@ impl DrumApp {
         let row_events = self.row_popup.show(ui.ctx(), &self.project, &self.grid);
 
         // Apply everything the user did this frame.
+        // A pad plays as a hit from the MIDI input does, so while the pattern plays it records
+        // (see `record_hits`). A touch is dated a little earlier, by the delay a touch screen
+        // adds.
+        if !pad_hits.is_empty() {
+            let now = ui.input(|i| i.time);
+            for hit in &pad_hits {
+                let delay = if hit.touch {
+                    pads::TOUCH_DELAY_SECONDS
+                } else {
+                    0.0
+                };
+                let at = pads::hit_time(std::time::Instant::now(), delay);
+                engine.live_hit(hit.key, hit.velocity, at);
+                self.grid.flash(hit.key, now);
+            }
+            // The engine reports the hits back within a block or two.
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(INPUT_POLL));
+        }
         for event in grid_events {
             match event {
                 grid::GridEvent::Preview { row } => self.preview_row(engine, row),
@@ -1197,6 +1272,7 @@ impl DrumApp {
                     let next = self.project.step_levels().next();
                     self.project.set_step_levels(next);
                 }
+                strip::StripEvent::Pads => self.next_pads_view(),
             }
         }
         for event in tempo_events {
@@ -1274,6 +1350,7 @@ impl DrumApp {
                         tracing::warn!("could not keep the update check setting: {e}");
                     }
                 }
+                menu::MenuEvent::Pads => self.next_pads_view(),
                 menu::MenuEvent::CheckForUpdates => {
                     if let Some(updates) = &mut self.updates {
                         updates.check_now(ui.ctx(), &self.store);
@@ -1411,6 +1488,18 @@ impl DrumApp {
                 }
             };
             self.finish(engine, result);
+        }
+    }
+
+    /// Moves to the next view: the grid, the pads on half the screen, the pads on all of it.
+    fn next_pads_view(&mut self) {
+        self.pads_view = self.pads_view.next();
+        // A row's pop-up sits beside its name, which the full screen pads hide.
+        if !self.pads_view.shows_grid() {
+            self.row_popup.close();
+        }
+        if let Err(e) = self.store.set_pads_view(self.pads_view) {
+            tracing::warn!("the pads view setting was not saved: {e}");
         }
     }
 
@@ -2072,18 +2161,20 @@ impl DrumApp {
         }
     }
 
-    /// Takes the hits the engine played from the MIDI input. Each lights its row's name, and a
-    /// drum with no row is offered. While a pattern plays with the input on and connected, a
-    /// take records: the hits heard in the pattern being edited become steps, or wait on a drum
-    /// on offer. Stopped, or playing the song, nothing is recorded. The hits are taken every
-    /// frame, so their queue never fills. Each take, from Play to Stop, undoes as one step.
+    /// Takes the hits the engine played from the MIDI input and the drum pads. Each lights its
+    /// row's name and pad, and a drum with no row is offered. While a pattern plays, a take
+    /// records: the hits heard in the pattern being edited become steps, or wait on a drum on
+    /// offer. Stopped, or playing the song, nothing is recorded. The hits are taken every frame,
+    /// so their queue never fills. Each take, from Play to Stop, undoes as one step.
+    ///
+    /// The MIDI input's hits arrive only while MIDI in is on, so a take needs nothing more than
+    /// a playing pattern: the pads record with no MIDI input at all.
     fn record_hits(&mut self, engine: &mut Engine, now: f64) {
         let hits = engine.take_heard_hits();
         let input = self.midi.input_connected();
         // A take runs from Play to Stop of a pattern. Anything that stops the pattern looping
-        // ends it: Stop, a song that is played, a groove preview, opening a project, the input
-        // turned off.
-        let armed = input && self.playing && self.mode == Mode::Pattern;
+        // ends it: Stop, a song that is played, a groove preview, opening a project.
+        let armed = takes_record(self.playing, self.mode);
         if !armed {
             self.recording = None;
         } else if self.recording.is_none() {
@@ -2101,6 +2192,7 @@ impl DrumApp {
         }
         for hit in &hits {
             self.grid.flash(hit.key, now);
+            self.pads.flash(hit.key, now);
             if !self.project.rows().iter().any(|r| r.key == hit.key) {
                 self.offered.offer(hit.key);
             }
@@ -2477,6 +2569,11 @@ impl DrumApp {
     }
 }
 
+/// Whether hits heard now record: while a pattern plays, never while stopped or in the song.
+fn takes_record(playing: bool, mode: Mode) -> bool {
+    playing && mode == Mode::Pattern
+}
+
 /// Tells the engine about project changes.
 fn apply(engine: &mut Engine, changes: Vec<Change>) {
     for change in changes {
@@ -2533,6 +2630,15 @@ fn scaled(velocity: u8, percent: u8) -> u8 {
 fn volume_gain(percent: u8) -> f32 {
     let fraction = f32::from(percent.min(100)) / 100.0;
     fraction * fraction
+}
+
+#[cfg(test)]
+#[test]
+fn a_playing_pattern_records_without_a_midi_input() {
+    assert!(takes_record(true, Mode::Pattern));
+    assert!(!takes_record(false, Mode::Pattern));
+    assert!(!takes_record(true, Mode::Song));
+    assert!(!takes_record(false, Mode::Song));
 }
 
 #[cfg(test)]

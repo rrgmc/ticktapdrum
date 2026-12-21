@@ -38,3 +38,5 @@ sys-locale = { workspace = true }
 
 [dev-dependencies]
 fluent-syntax = "0.12.0"
+# The fonts the hosts draw with, so a test can measure text as the app does.
+egui = { workspace = true, features = ["default_fonts"] }
