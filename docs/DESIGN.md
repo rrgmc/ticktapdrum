@@ -302,7 +302,7 @@ the beat.
 | **Play** | Starts and stops. In song mode it reads "Play song". |
 | **A ▾** | Opens the pattern pop-up, which edits the patterns and the song: the switch between playing the pattern and playing the song; one large tile per pattern, "New", "Copy", "Rename" and "Delete"; then the song's play order, "Add A" and Repeat. Choosing a pattern leaves it open. |
 | **◀ Bar 1 of 4 ▶** | The arrows move one screen of steps back or forward. The label opens the bar pop-up: the bar thumbnails, add a bar, remove the bar shown (it asks first), copy the bar, and Follow. |
-| **♩ 120** | Opens the tempo pop-up: large − and + buttons, a slider, and Swing. |
+| **♩ 120** | Opens the tempo pop-up: large − and + buttons, a Tap button (see "Tap tempo"), a slider, and Swing. |
 | **▂▄▆** | Step levels: moves to the next choice of what a tap on a step does (see "Steps and loudness"). |
 | **🔊 Sound kits** | Opens the Sound kits dialog, which chooses the drum kit. |
 | **↶** | Undo. Redo sits beside it when there is room. Either is in ☰ when it does not fit. |
