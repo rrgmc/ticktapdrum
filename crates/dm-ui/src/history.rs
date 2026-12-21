@@ -21,6 +21,9 @@ pub(crate) enum Group {
     Volume(usize),
     /// The tempo while it is being changed.
     Tempo,
+    /// The tempo set by one run of taps on the Tap button, numbered per run. The run ends at a
+    /// pause (see `tempo/tap.rs`), so it merges whatever the time between taps.
+    Tap(u64),
     /// The swing amount while its slider moves.
     Swing,
     /// The notes one MIDI recording take added, numbered per take. A take undoes as one step
@@ -44,7 +47,7 @@ impl History {
         if group != Group::Single
             && let Some((open, at)) = self.open
             && open == group
-            && (matches!(group, Group::Recording(_)) || now - at < MERGE_WINDOW)
+            && (matches!(group, Group::Recording(_) | Group::Tap(_)) || now - at < MERGE_WINDOW)
         {
             self.open = Some((group, now));
             return;
@@ -157,6 +160,23 @@ mod tests {
         let before = edit(&mut p, 3);
         history.record(&before, Group::Single, 1.0);
         assert!(!history.can_redo());
+    }
+
+    #[test]
+    fn a_run_of_taps_undoes_as_one_even_with_slow_taps() {
+        let mut history = History::default();
+        let mut p = Project::new();
+        // Taps 1.9 s apart, longer than the merge window, but one run.
+        for (i, step) in (0..4).enumerate() {
+            let before = edit(&mut p, step);
+            history.record(&before, Group::Tap(1), i as f64 * 1.9);
+        }
+        let before = edit(&mut p, 8);
+        history.record(&before, Group::Tap(2), 10.0);
+        assert!(history.undo(&mut p));
+        assert!(history.undo(&mut p));
+        assert_eq!(p, Project::new());
+        assert!(!history.can_undo());
     }
 
     #[test]

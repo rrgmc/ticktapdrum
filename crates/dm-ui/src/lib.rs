@@ -1525,6 +1525,11 @@ impl DrumApp {
                 self.project.tempo = bpm;
                 engine.set_tempo(bpm);
             }
+            tempo::TempoEvent::Tap { bpm, run } => {
+                self.frame_group = Group::Tap(run);
+                self.project.tempo = bpm;
+                engine.set_tempo(bpm);
+            }
             tempo::TempoEvent::Swing(amount) => {
                 self.frame_group = Group::Swing;
                 apply(engine, self.project.set_swing(amount));
