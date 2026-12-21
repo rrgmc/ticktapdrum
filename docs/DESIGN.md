@@ -2230,11 +2230,17 @@ What was built:
 - **Checked:** unit tests for the pad layout, the arrangement, the keys, the level zones, the
   touch correction, the view setting, the strip's fit, a take armed without a MIDI input, and in
   `dm-audio` a live hit from the interface played and reported with its heard position, and a
-  hit dated earlier reported that much earlier in the beat. The desktop app started with the
-  half screen view and ran without error.
-- **Not checked:** how the pads look and feel on a screen (desktop, the Android emulator or a
-  phone); two fingers at once on a real touch screen; the touch delay on a phone; anybody
-  listening to pad hits, or recording with them while the pattern plays; macOS, Linux and iOS.
+  hit dated earlier reported that much earlier in the beat. On the Windows desktop (2026-12-21),
+  by screenshot: the Pads button cycles grid, half and full screen; pads show pictures, colours
+  and key hints; while the pattern played, mouse clicks on Kick and Snare and the key 3 (Closed
+  hat) each recorded a step. That check found the MIDI input notice firing every frame with no
+  input, which ended the take each frame; fixed, with tests. On the Android emulator (phone
+  portrait), by screenshot: Pads fits on the strip, the half screen view shows ten pads with the
+  last centred and no key hints, and a touch on Low tom while the pattern played recorded a
+  step.
+- **Not checked:** two fingers at once on a real touch screen; the touch delay on a phone;
+  anybody listening to pad hits; the full screen view on a phone; phone landscape (the grid
+  beside the pads); macOS, Linux and iOS.
   A project with two rows on the same drum records the second row's pad onto the first, as MIDI
   in would.
 
