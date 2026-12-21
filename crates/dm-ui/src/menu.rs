@@ -62,6 +62,8 @@ pub(crate) enum MenuEvent {
     AutomaticUpdates(bool),
     /// Check for a newer release now.
     CheckForUpdates,
+    /// Move to the next view of the drum pads, as the strip's Pads button does when it fits.
+    Pads,
 }
 
 /// What the update items show.
@@ -95,6 +97,8 @@ pub(crate) struct MenuView<'a> {
     pub(crate) projects: ProjectsView<'a>,
     /// The strip buttons that did not fit, which the menu offers instead.
     pub(crate) hidden: Hidden,
+    /// What the screen shows under the strip, for the Pads item when Pads did not fit.
+    pub(crate) pads: crate::pads::PadsView,
     pub(crate) can_undo: bool,
     pub(crate) can_redo: bool,
     pub(crate) bpm: f32,
@@ -351,7 +355,7 @@ impl Menu {
         // The strip buttons that did not fit come first, on one line and as icons, as in the
         // strip: Undo, Redo and the tempo are the items most often tapped in a hurry, and at the top they stay put whatever the
         // status below says. Undo and Redo keep the menu open, so they can be tapped again.
-        let extras = [hidden.undo, hidden.redo, hidden.tempo]
+        let extras = [hidden.undo, hidden.redo, hidden.tempo, hidden.pads]
             .iter()
             .filter(|&&h| h)
             .count();
@@ -391,6 +395,16 @@ impl Menu {
                         .clicked()
                 {
                     self.open(Shown::Tempo);
+                    ui.close();
+                }
+                // Pads closes the menu, so the new view shows at once.
+                if hidden.pads
+                    && ui
+                        .add(widgets::button("", &tr!("pads-button")).min_size(size))
+                        .on_hover_text(crate::pads::button_tip(view.pads))
+                        .clicked()
+                {
+                    events.push(MenuEvent::Pads);
                     ui.close();
                 }
             });

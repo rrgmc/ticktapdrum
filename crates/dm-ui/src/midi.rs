@@ -143,6 +143,8 @@ pub(crate) enum Note {
     InUse(String),
     /// The input went away while recording. Recording stopped and kept its notes.
     InputGone(String),
+    /// The input went away while recording, but the drum pads show and still record.
+    InputGonePadsRecord(String),
 }
 
 impl Note {
@@ -153,6 +155,9 @@ impl Note {
             Note::Gone(name) => tr!("menu-midi-gone", device = name.as_str()),
             Note::InUse(name) => tr!("menu-midi-in-use", device = name.as_str()),
             Note::InputGone(name) => tr!("menu-midi-input-gone", device = name.as_str()),
+            Note::InputGonePadsRecord(name) => {
+                tr!("pads-midi-input-gone", device = name.as_str())
+            }
         }
     }
 }

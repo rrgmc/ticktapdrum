@@ -1,4 +1,5 @@
-//! MIDI in: drum hits played on a MIDI input, and where in the beat the player heard them.
+//! Live hits: drum hits played on a MIDI input or the drum pads, and where in the beat the player
+//! heard them.
 //!
 //! The MIDI input's thread (in the `dm-midi` crate) pushes each hit into a queue whose sending end
 //! [`crate::Engine::take_live_hits`] hands out. The audio thread plays each hit at the start of
@@ -6,14 +7,17 @@
 //! was hearing when they hit; see [`crate::Engine::take_heard_hits`]. The interface records from
 //! those reports.
 //!
-//! See "Milestone 14: MIDI in" in `docs/DESIGN.md`.
+//! The interface's drum pads make the same hits with [`crate::Engine::live_hit`], through the
+//! command queue instead of a queue of their own, and are reported the same way.
+//!
+//! See "Milestone 14: MIDI in" and "Drum pads" in `docs/DESIGN.md`.
 
 use std::time::Instant;
 
 /// How many hits each of the two queues holds.
 pub const LIVE_QUEUE_CAPACITY: usize = 256;
 
-/// One hit from the MIDI input.
+/// One hit from the MIDI input or the drum pads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LiveHit {
     /// When the player hit the key, on this process's clock.

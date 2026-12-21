@@ -121,6 +121,11 @@
 //! straight time, as if there were no swing, so the interface can snap to the swung grid itself.
 //! A hit from before the history, or from when the project was not playing, has no position.
 //!
+//! The interface's drum pads make live hits too, with [`Engine::live_hit`]. Those travel through
+//! the command queue, which the interface already owns, and are dropped when it is full, as
+//! [`Engine::hit`] is. The callback treats them exactly as hits from the MIDI input: row gain,
+//! MIDI out, and a [`HeardHit`] report with the position heard at the hit's time.
+//!
 //! # Row gain
 //!
 //! Each row has a gain from 0.0 to 1.0, set with [`Engine::set_row_gain`] and 1.0 by default. A
@@ -581,6 +586,9 @@ enum Command {
     /// Fades out every sound still ringing over [`SILENCE_SECONDS`], and ends the notes MIDI
     /// out still holds. Leaves play alone.
     Silence,
+    /// A live hit from the interface, such as a drum pad: played and reported as a hit from the
+    /// MIDI input is.
+    LiveHit(LiveHit),
 }
 
 impl Command {
@@ -721,6 +729,19 @@ impl Commands {
         };
         if self.producer.push(command).is_err() {
             tracing::debug!("command queue full, dropped a hit on key {key}");
+        }
+    }
+
+    /// Sends a live hit, or drops it if the queue is full: a late hit is worse than none.
+    fn live_hit(&mut self, hit: LiveHit) {
+        self.flush();
+        let hit = LiveHit {
+            key: hit.key.min(127),
+            velocity: hit.velocity.clamp(1, 127),
+            ..hit
+        };
+        if self.producer.push(Command::LiveHit(hit)).is_err() {
+            tracing::debug!("command queue full, dropped a live hit on key {}", hit.key);
         }
     }
 
@@ -1248,7 +1269,8 @@ impl Sequencer {
             | Command::SetMidiOut { .. }
             | Command::SetMidiVolume { .. }
             | Command::SetVolume { .. }
-            | Command::Silence => {
+            | Command::Silence
+            | Command::LiveHit(_) => {
                 // The renderer applies these; they do not touch the sequencer.
             }
         }
@@ -1695,42 +1717,46 @@ impl Renderer {
         self.clock += block;
     }
 
-    /// Plays the queued live hits now, as [`Engine::hit`] would but scaled by their row's gain,
-    /// and reports each one, played or not, to the heard hit queue. A report that does not fit
-    /// is dropped.
+    /// Plays the queued live hits from the MIDI input now. See [`Renderer::live_hit`].
     fn play_live_hits(&mut self) {
         while let Ok(hit) = self.live.pop() {
-            let key = hit.key.min(127);
-            if hit.sound {
-                let velocity = self
-                    .sequencer
-                    .live_velocity(key, hit.velocity.clamp(1, 127));
-                if velocity > 0 {
-                    self.note_on(key, velocity);
-                }
-            }
-            let frame = self.heard_frame(hit.at);
-            let heard = HeardHit {
-                key: hit.key,
-                velocity: hit.velocity,
-                position: self.sequencer.heard_position(frame),
-            };
-            // A full queue means nothing reads the reports; the hit has played anyway.
-            let _ = self.heard.push(heard);
+            self.live_hit(hit);
         }
     }
 
-    /// The frame the listener heard at `at`. The frame `call_start` is heard one output latency
-    /// after `callback_now`, the start of the current `render` call, and frames are heard at the
-    /// sample rate, so the frame heard at `at` is `call_start - latency` plus the frames between
-    /// `callback_now` and `at`. It may lie before frame 0.
+    /// Plays one live hit now, from the MIDI input or the interface, as [`Engine::hit`] would
+    /// but scaled by its row's gain, and reports it, played or not, to the heard hit queue. A
+    /// report that does not fit is dropped.
+    fn live_hit(&mut self, hit: LiveHit) {
+        let key = hit.key.min(127);
+        if hit.sound {
+            let velocity = self
+                .sequencer
+                .live_velocity(key, hit.velocity.clamp(1, 127));
+            if velocity > 0 {
+                self.note_on(key, velocity);
+            }
+        }
+        let frame = self.heard_frame(hit.at);
+        let heard = HeardHit {
+            key: hit.key,
+            velocity: hit.velocity,
+            position: self.sequencer.heard_position(frame),
+        };
+        // A full queue means nothing reads the reports; the hit has played anyway.
+        let _ = self.heard.push(heard);
+    }
+
+    /// The frame the listener heard at `at`; see [`frame_heard_at`].
     fn heard_frame(&mut self, at: Instant) -> f64 {
         let now = *self.callback_now.get_or_insert_with(Instant::now);
-        let seconds = match now.checked_duration_since(at) {
-            Some(before) => -before.as_secs_f64(),
-            None => (at - now).as_secs_f64(),
-        };
-        self.call_start as f64 - self.latency_frames as f64 + seconds * self.sample_rate
+        frame_heard_at(
+            self.call_start,
+            self.latency_frames,
+            self.sample_rate,
+            now,
+            at,
+        )
     }
 
     /// The moment the first frame of the current block will be heard: the start of the current
@@ -1799,6 +1825,7 @@ impl Renderer {
                 );
             }
             Command::SetVolume { gain } => self.volume = clamp_gain(gain),
+            Command::LiveHit(hit) => self.live_hit(hit),
             other => self.sequencer.apply(other, self.clock),
         }
     }
@@ -1906,6 +1933,25 @@ fn midi_note_on(
     push_midi(midi, at, [MIDI_NOTE_ON, key, velocity], 3);
 }
 
+/// The frame the listener heard at `at`. The frame `call_start` is heard one output latency
+/// (`latency` frames) after `callback_now`, the start of the current `render` call, and frames
+/// are heard at `sample_rate`, so the frame heard at `at` is `call_start - latency` plus the
+/// frames between `callback_now` and `at`. It may lie before frame 0. A hit whose `at` is moved
+/// earlier lands that many frames earlier.
+fn frame_heard_at(
+    call_start: u64,
+    latency: u64,
+    sample_rate: f64,
+    callback_now: Instant,
+    at: Instant,
+) -> f64 {
+    let seconds = match callback_now.checked_duration_since(at) {
+        Some(before) => -before.as_secs_f64(),
+        None => (at - callback_now).as_secs_f64(),
+    };
+    call_start as f64 - latency as f64 + seconds * sample_rate
+}
+
 /// Queues the first `len` bytes of a MIDI message, due at `at`. The data bytes are kept in range
 /// (0..=127). If the queue is full, the message is dropped: the audio thread must not wait, and a
 /// full queue means nothing is reading it.
@@ -1995,6 +2041,23 @@ impl Engine {
     /// Never blocks; a hit is dropped if the queue is full.
     pub fn hit(&mut self, key: u8, velocity: u8) {
         self.commands.hit(key, velocity);
+    }
+
+    /// Plays a hit the player made at `at` in the interface, such as on a drum pad, as a hit from
+    /// the MIDI input plays: at `velocity` scaled by the gain of the first row with `key`, so a
+    /// muted row stays silent. It is reported to [`Engine::take_heard_hits`] with the position
+    /// the player was hearing at `at`, so the interface can record it. Never blocks; a hit is
+    /// dropped if the queue is full.
+    ///
+    /// `at` is when the player hit. A caller that knows its input arrives late passes an earlier
+    /// moment than now, and the reported position moves back with it.
+    pub fn live_hit(&mut self, key: u8, velocity: u8, at: Instant) {
+        self.commands.live_hit(LiveHit {
+            at,
+            key,
+            velocity,
+            sound: true,
+        });
     }
 
     /// Selects the drum kit: a program number in the percussion bank, as listed by
@@ -4889,5 +4952,132 @@ mod tests {
             renderer.render(&mut out, 2);
             assert_eq!(heard_hits(&mut heard)[0].position, None);
         }
+    }
+
+    #[test]
+    fn a_hit_moved_earlier_is_heard_that_much_earlier() {
+        // At 48 kHz and 120 BPM a step lasts 6000 frames, 0.125 s.
+        let now = Instant::now();
+        let at_call = frame_heard_at(60_000, 960, f64::from(RATE), now, now);
+        assert_eq!(at_call, 59_040.0);
+        let later = frame_heard_at(
+            60_000,
+            960,
+            f64::from(RATE),
+            now,
+            now + Duration::from_millis(10),
+        );
+        assert!((later - (59_040.0 + 480.0)).abs() < 1e-6, "{later}");
+        // A hit made 62.5 ms earlier, such as a touch the screen reported late, is heard half a
+        // step earlier: on a playing pattern that is half a step back in the beat.
+        let earlier = frame_heard_at(
+            60_000,
+            960,
+            f64::from(RATE),
+            now,
+            now - Duration::from_secs_f64(0.0625),
+        );
+        assert!((earlier - (59_040.0 - 3000.0)).abs() < 1e-6, "{earlier}");
+        let mut sequencer = playing(0);
+        run(&mut sequencer, 0, 11 * 6000);
+        let on_time = sequencer.heard_position(at_call).unwrap().step;
+        let moved = sequencer.heard_position(earlier).unwrap().step;
+        assert!(((on_time - moved) - 0.5).abs() < 1e-6, "{on_time} {moved}");
+    }
+
+    #[test]
+    fn a_live_hit_from_the_interface_goes_through_the_command_queue() {
+        let (mut commands, mut consumer) = command_queue();
+        let at = Instant::now();
+        commands.live_hit(LiveHit {
+            at,
+            key: 200,
+            velocity: 0,
+            sound: true,
+        });
+        assert_eq!(
+            consumer.pop(),
+            Ok(Command::LiveHit(LiveHit {
+                at,
+                key: 127,
+                velocity: 1,
+                sound: true,
+            }))
+        );
+        // It is not a transport command, and the sequencer leaves it alone.
+        assert!(
+            !Command::LiveHit(LiveHit {
+                at,
+                key: 36,
+                velocity: 100,
+                sound: true
+            })
+            .is_transport()
+        );
+        let mut sequencer = playing(0);
+        let before = sequencer.heard_position(0.0);
+        sequencer.apply(
+            Command::LiveHit(LiveHit {
+                at,
+                key: 36,
+                velocity: 100,
+                sound: true,
+            }),
+            0,
+        );
+        assert_eq!(sequencer.heard_position(0.0), before);
+        // Like a hit, it is dropped rather than queued behind a full queue.
+        for _ in 0..QUEUE_CAPACITY + 10 {
+            commands.live_hit(LiveHit {
+                at,
+                key: 36,
+                velocity: 100,
+                sound: true,
+            });
+        }
+        assert!(commands.backlog.is_empty());
+    }
+
+    #[test]
+    fn a_live_hit_from_the_interface_plays_and_reports_where_it_was_heard() {
+        let font = soundfont_or_skip!();
+        let (mut commands, mut renderer, _events, _live, mut heard) = live_renderer(&font);
+        renderer.set_latency(960);
+        commands.send(Command::SetRowKey { row: 0, key: 36 });
+        commands.send(Command::row_gain(0, 0.0).unwrap());
+        commands.send(Command::PlayPattern {
+            pattern: 0,
+            from: 0,
+        });
+        let mut out = vec![0.0_f32; 2 * (6 * 6000 + 3000)];
+        renderer.render(&mut out, 2);
+        // Heard at steps 2.5 and 4.0 of what is rendered: on the snare, which has no row and so
+        // sounds, and on the muted kick, which does not.
+        let block = renderer.left.len();
+        let call_start = renderer.clock - (block - renderer.read) as u64;
+        let heard_now = call_start as f64 - renderer.latency_frames as f64;
+        let now = Instant::now();
+        let at = |frame: f64| now - Duration::from_secs_f64((heard_now - frame) / f64::from(RATE));
+        commands.live_hit(LiveHit {
+            at: at(2.5 * 6000.0),
+            key: 38,
+            velocity: 90,
+            sound: true,
+        });
+        commands.live_hit(LiveHit {
+            at: at(4.0 * 6000.0),
+            key: 36,
+            velocity: 100,
+            sound: true,
+        });
+        let mut out = vec![0.0_f32; 2 * 640];
+        renderer.render(&mut out, 2);
+        assert_ne!(renderer.note_off_at[38], NO_NOTE_OFF, "the snare sounds");
+        let reported = heard_hits(&mut heard);
+        assert_eq!(reported.len(), 2);
+        assert_eq!((reported[0].key, reported[0].velocity), (38, 90));
+        assert_near(reported[0].position, 0, 2.5);
+        assert_eq!((reported[1].key, reported[1].velocity), (36, 100));
+        assert_near(reported[1].position, 0, 4.0);
     }
 }
