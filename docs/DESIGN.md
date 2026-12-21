@@ -2143,7 +2143,12 @@ draws the button.
 - **A run of taps undoes as one step.** Taps can be up to 2 s apart, longer than undo's 1.5 s
   merge window, so a run gets an undo group of its own (`Group::Tap`, numbered per run) that
   merges whatever the time between taps, as a MIDI recording take does.
-- Not checked yet: how well tapping on a phone's touch screen matches the beat.
+- **Checked (2026-12-21):** unit tests for the tap rules and the undo group. In the Windows
+  desktop app, five mouse taps about 0.6 s apart set 96 BPM and the button lit on each tap; one
+  Undo put the tempo back from 96 to 100. On the Android emulator, in the tempo dialog that ☰
+  opens on a phone, five touches moved 110 to 119, so a finger's first touch counts.
+- **Not checked:** how well tapping on a real phone's touch screen matches the beat; macOS,
+  Linux and iOS.
 
 ### Human feel
 
