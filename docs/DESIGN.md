@@ -291,10 +291,10 @@ Slide Over can be as narrow as a phone, and gets the phone layout.
 The app is meant for people who know little about technology, children included. From
 milestone 8 the screen has **one row of buttons at the top, and the grid fills the rest**. Every
 other control opens in a pop-up over the grid. Nothing replaces the grid, so the user always sees
-the beat.
+the beat, except the drum pads on the whole screen, which the person chooses (see "Drum pads").
 
 ```
-[▶ Play] [A ▾] [◀ Bar 1 of 4 ▶] [♩ 120] [▂▄▆] [↶] [↷] [☰]
+[▶ Play] [A ▾] [◀ Bar 1 of 4 ▶] [♩ 120] [▂▄▆] [▦ Pads] [↶] [↷] [☰]
 ```
 
 | Button | What a tap does |
@@ -304,14 +304,18 @@ the beat.
 | **◀ Bar 1 of 4 ▶** | The arrows move one screen of steps back or forward. The label opens the bar pop-up: the bar thumbnails, add a bar, remove the bar shown (it asks first), copy the bar, and Follow. |
 | **♩ 120** | Opens the tempo pop-up: large − and + buttons, a slider, and Swing. |
 | **▂▄▆** | Step levels: moves to the next choice of what a tap on a step does (see "Steps and loudness"). |
+| **▦ Pads** | Moves to the next view: the grid alone, the drum pads on half the screen, the drum pads on all of it (see "Drum pads"). Its icon shows which. |
 | **🔊 Sound kits** | Opens the Sound kits dialog, which chooses the drum kit. |
 | **↶** | Undo. Redo sits beside it when there is room. Either is in ☰ when it does not fit. |
 | **☰** | Opens the menu: Undo, Redo and the tempo on one line at the top when the strip has no room for them, then Save, Save as, Open, New, Load default style, Sound kits, Add instrument and Export. Last, under "Settings": Instruments (names or pictures), Keep in landscape, Language, MIDI output, MIDI input and Keyboard notes. Add instrument opens a dialog with the drums for a new row; choosing one adds the row and closes the dialog. |
 
 - **The strip never wraps and never scrolls.** Each button shows an icon and a word when there is
   room, and only the icon when there is not. If the icons still do not fit, buttons move into ☰
-  in this order: Redo, Sound kits, the tempo, Undo. The step levels button stays. On a phone in
-  portrait that leaves Play, the pattern, the bar button, step levels and ☰, with Undo in ☰.
+  in this order: Redo, Sound kits, the tempo, Undo. Then the buttons pack closer, with narrower
+  bar arrows and no arrow on the pattern button. Pads leaves last, and ☰ then offers it on its
+  top line; that happens on a phone 375 points wide with MIDI in showing. The step levels button
+  stays, and so does MIDI in while it shows. On a phone in portrait that leaves Play, the
+  pattern, the bar button, step levels, Pads and ☰, with Undo in ☰.
   The menu always has Sound kits, so it needs no place in the menu's top line.
 - **The Sounds dialog is split in two** (2026-11-21): Sound kits, in the strip before Undo and
   in ☰, and Add instrument, in ☰. Until then Sounds was in ☰ only and held both. Checked on
