@@ -302,7 +302,7 @@ the beat.
 | **Play** | Starts and stops. In song mode it reads "Play song". |
 | **A ▾** | Opens the pattern pop-up, which edits the patterns and the song: the switch between playing the pattern and playing the song; one large tile per pattern, "New", "Copy", "Rename" and "Delete"; then the song's play order, "Add A" and Repeat. Choosing a pattern leaves it open. |
 | **◀ Bar 1 of 4 ▶** | The arrows move one screen of steps back or forward. The label opens the bar pop-up: the bar thumbnails, add a bar, remove the bar shown (it asks first), copy the bar, and Follow. |
-| **♩ 120** | Opens the tempo pop-up: large − and + buttons, a slider, and Swing. |
+| **♩ 120** | Opens the tempo pop-up: large − and + buttons, a Tap button (see "Tap tempo"), a slider, and Swing. |
 | **▂▄▆** | Step levels: moves to the next choice of what a tap on a step does (see "Steps and loudness"). |
 | **🔊 Sound kits** | Opens the Sound kits dialog, which chooses the drum kit. |
 | **↶** | Undo. Redo sits beside it when there is room. Either is in ☰ when it does not fit. |
@@ -2124,11 +2124,31 @@ that keep this app simple. Four are kept as proposals; none is planned as a mile
 
 ### Tap tempo
 
-- **A large "Tap" button in the tempo pop-up.** Tapping it in time with a song sets the tempo,
-  so people who feel a speed but do not know what 120 BPM means can still choose one.
-- As in Hydrogen: the second tap sets the tempo from the gap between the two, each later tap
-  uses the average of the last 8, and a long pause starts over.
-- A run of taps undoes as one step, like a run of tempo changes.
+Built (2026-12-21). `tempo/tap.rs` holds the logic, a small type with unit tests; `tempo.rs`
+draws the button.
+
+- **A large "Tap" button in the tempo pop-up** (and the tempo dialog), under the tempo number.
+  Tapping it in time with a song sets the tempo, so people who feel a speed but do not know what
+  120 BPM means can still choose one. A line under it says what to do, and after the first tap
+  asks to keep tapping. The button lights up briefly on each tap.
+- As in Hydrogen: the second tap sets the tempo from the gap between the two, and each later tap
+  uses the average of the last 8 gaps. The tempo is rounded to a whole BPM, as the slider gives,
+  and kept within 40 to 240 BPM (`MIN_BPM`, `MAX_BPM`).
+- **A pause longer than 2 s starts over.** The gap at 40 BPM is 1.5 s, so the slowest tempo can
+  still be tapped, with room for a late tap.
+- **A tap less than 0.08 s after the last is ignored**, as a bounce or a double tap. The gap at
+  240 BPM is 0.25 s, well above it.
+- A tap counts when the finger lands, not when it lifts, so the timing follows the beat.
+- The taps live in egui's memory, so the pop-up and the dialog share them.
+- **A run of taps undoes as one step.** Taps can be up to 2 s apart, longer than undo's 1.5 s
+  merge window, so a run gets an undo group of its own (`Group::Tap`, numbered per run) that
+  merges whatever the time between taps, as a MIDI recording take does.
+- **Checked (2026-12-21):** unit tests for the tap rules and the undo group. In the Windows
+  desktop app, five mouse taps about 0.6 s apart set 96 BPM and the button lit on each tap; one
+  Undo put the tempo back from 96 to 100. On the Android emulator, in the tempo dialog that ☰
+  opens on a phone, five touches moved 110 to 119, so a finger's first touch counts.
+- **Not checked:** how well tapping on a real phone's touch screen matches the beat; macOS,
+  Linux and iOS.
 
 ### Human feel
 
