@@ -39,6 +39,12 @@ shared code, and add each such file to the platform lists in `ci.yml`'s "changes
 requests run Windows, macOS and iOS only when their own files change. `cfg!()` expressions that
 compile everywhere may stay in shared code. Label a risky change inside shared code `ci:full`.
 
+## Swift code
+
+**Before writing or changing Swift code, or the iOS build**, read the
+[Swift guide](https://github.com/RangelReale/personal-ai-shared/blob/master/app-guides/swift.md).
+Add a lesson that other Swift apps can use there, in the same change.
+
 ## Pull requests
 
 **`master` is protected: changes reach it only through a pull request**, and CI must pass first.
