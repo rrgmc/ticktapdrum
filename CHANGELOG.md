@@ -9,6 +9,19 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-31
+
+### Changed
+
+- On iPhone and iPad, downloads use the system's own encryption instead of a library inside the app.
+
+### Fixed
+
+- On a phone, the close button no longer covers the end of a dialog's long title, such as "Grooves de
+  bateristas de verdade" in Portuguese.
+- On iPhone and iPad, the Sound bank dialog no longer says to share an `.sf2` file to TickTapDrum. The
+  app cannot receive files there.
+
 ## [1.10.0] - 2026-12-31
 
 ### Added
@@ -218,7 +231,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.0...v1.8.1
