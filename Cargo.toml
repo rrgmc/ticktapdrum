@@ -40,19 +40,19 @@ cpal = "0.18.2"
 rtrb = "0.4.0"
 # MIDI out on Windows (WinMM), macOS and iOS (CoreMIDI) and Linux (ALSA).
 midir = "0.11.1"
-sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
-sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
-sm-midi-io = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
-sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
-sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
+sm-midi-io = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
+sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
+sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.3" }
 
 egui = "0.38.0"
 eframe = { version = "0.38.0", default-features = false }
 
 ureq = "3"
 # Tells people when a newer release is out (dm-ui's updates.rs).
-update-check = { git = "https://github.com/RangelReale/personal-ai-shared", tag = "v0.2.0" }
+update-check = { git = "https://github.com/RangelReale/personal-ai-shared", tag = "v0.2.0", default-features = false }
 sha2 = "0.10"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 hex = "0.4"

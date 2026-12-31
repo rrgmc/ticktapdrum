@@ -11,6 +11,13 @@ use ureq::ResponseExt;
 
 use crate::MAX_INPUT_BYTES;
 
+#[cfg(target_os = "ios")]
+#[path = "tls/ios.rs"]
+mod tls;
+#[cfg(not(target_os = "ios"))]
+#[path = "tls/other.rs"]
+mod tls;
+
 /// Sent with every request. It names the app and nothing else.
 const USER_AGENT: &str = "TickTapDrum";
 /// The most time for reaching the server.
@@ -144,6 +151,7 @@ pub fn download(
 /// followed (ureq's default of ten at most).
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
+        .tls_config(tls::config())
         .user_agent(USER_AGENT)
         .timeout_connect(Some(CONNECT_TIMEOUT))
         .timeout_global(Some(DOWNLOAD_TIMEOUT))

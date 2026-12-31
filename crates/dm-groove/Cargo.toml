@@ -13,6 +13,13 @@ midly = { version = "0.5", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 zip = { workspace = true }
-# The same TLS setup as dm-bank: rustls with the ring provider and the bundled Mozilla roots. It
-# needs no platform certificate store, so it behaves the same on every platform.
+
+# The same TLS setup as sm-bank. Off iOS: rustls with the ring provider and the bundled Mozilla
+# roots, which needs no platform certificate store.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+# On iOS: the system's TLS (Security framework). An app with encryption of its own needs a French
+# declaration before the App Store offers it in France, so no such library may come in here.
+[target.'cfg(target_os = "ios")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }

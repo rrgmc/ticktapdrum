@@ -32,6 +32,14 @@ xcodebuild -showsdks 2>/dev/null | grep -q -- '-sdk iphoneos' ||
     die "Xcode has no iOS platform. Install it with: xcodebuild -downloadPlatform iOS"
 
 cd "$repo_root"
+
+# The app may use only the system's encryption: with a library of its own, App Store Connect asks
+# for a French declaration. See ports/ios/app-store/README.md.
+crates=$(cargo tree -p dm-ios --target aarch64-apple-ios -e normal --prefix none)
+own_crypto=$(echo "$crates" |
+    grep -E '^(ring|rustls|aws-lc-rs|aws-lc-sys|openssl|openssl-sys|boring|aes|chacha20) v' | sort -u || true)
+[ -z "$own_crypto" ] || die "the iOS app would contain encryption of its own: $own_crypto"
+
 lib_profile=debug
 [ "$config" = Release ] && lib_profile=release
 for target in aarch64-apple-ios aarch64-apple-ios-sim; do

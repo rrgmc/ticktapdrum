@@ -74,7 +74,7 @@ The owner gives these answers to Apple, and has to agree with each one.
 | App privacy | No data collected. | The app sends nothing about the person. See the data safety table in the [Google Play notes](../../android/play/README.md#data-safety); the iOS app makes no update check. |
 | Age rating | No to every question. | The app has no such content, no contact between people and no browser of its own: links open in the system's browser. |
 | Content rights | Yes, it has content of others, and the rights to use it. | The beats of the Groove MIDI Dataset (CC BY 4.0) are in the app, and it downloads ColomboGMGS2 (CC BY-SA 4.0, claimed in the file). The app and the description give both credits. |
-| Encryption | **Open: the owner decides.** | The app makes HTTPS requests with an encryption library of its own, not Apple's. The answer is a legal statement. |
+| Encryption | Only the encryption within Apple's operating system. The owner confirms it, because the answer is a legal statement. | Every download on iOS uses the system's TLS. `tools/ios/build.sh` fails when the app would contain an encryption library of its own. The checksums (SHA-256) that check a download do not encrypt anything. [Apple asks for no documents](https://developer.apple.com/help/app-store-connect/reference/export-compliance-documentation-for-encryption/) in this case. Versions up to 1.10.0 had a library of their own, so do not submit those with this answer. |
 | Sign-in for the reviewer | Not needed. | There are no accounts. |
 
 The licenses of everything in the app are listed in the
