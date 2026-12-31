@@ -1,4 +1,4 @@
-//! Writes every platform's icon files from the two icon drawings in `docs/icon/`:
+//! Writes every platform's icon files from the drawings in `docs/icon/`:
 //!
 //! - iOS: `AppIcon.appiconset/icon-1024.png`, opaque, square (iOS rounds the corners itself).
 //! - Desktop: `apps/dm-desktop/assets/icon-256.png` (window and Linux icon), `icon.ico` (Windows
@@ -7,6 +7,8 @@
 //!   the same as the desktop icon.
 //! - Android: the adaptive icon's foreground and monochrome layers in each `mipmap-<density>`
 //!   folder, and its background colour in `values/ic_launcher_background.xml`.
+//! - Google Play's listing, in `ports/android/play/`: `icon-512.png`, square (Play rounds the
+//!   corners itself), and `feature-graphic.png`, opaque, from `play-feature-graphic.svg`.
 //!
 //! Run it after a drawing changes, and commit the files it writes:
 //! `cargo run -p dm-icons --release`.
@@ -104,6 +106,17 @@ fn main() -> Result<()> {
         &res.join("values/ic_launcher_background.xml"),
         colour_xml.as_bytes(),
     )?;
+
+    // Google Play's listing.
+    let play = root.join("ports/android/play");
+    write_png(&render_crop(&colour, 512)?, &play.join("icon-512.png"))?;
+    let feature = parse(&fs::read_to_string(
+        root.join("docs/icon/play-feature-graphic.svg"),
+    )?)?;
+    let size = feature.size().to_int_size();
+    let mut pixmap = Pixmap::new(size.width(), size.height()).ok_or("empty image")?;
+    resvg::render(&feature, Transform::identity(), &mut pixmap.as_mut());
+    write_opaque_png(&pixmap, &play.join("feature-graphic.png"))?;
     Ok(())
 }
 
