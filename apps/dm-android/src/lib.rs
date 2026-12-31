@@ -158,12 +158,17 @@ mod android {
 
     /// Whether the Vulkan driver is the emulator's. Looks with a throwaway instance that has no
     /// window, so nothing is attached to the window yet.
+    ///
+    /// The driver's name is `gfxstream`, and on newer images it goes on with the driver of the
+    /// computer below it, such as `gfxstream (KosmicKrisp)` on a Mac.
     fn has_emulator_vulkan() -> bool {
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = wgpu::Backends::VULKAN;
         let instance = wgpu::Instance::new(desc);
         let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
-        adapters.iter().any(|a| a.get_info().driver == "gfxstream")
+        adapters
+            .iter()
+            .any(|a| a.get_info().driver.starts_with("gfxstream"))
     }
 
     /// Runs a future that native wgpu completes without waiting.
