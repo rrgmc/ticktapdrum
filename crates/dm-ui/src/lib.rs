@@ -30,6 +30,7 @@ mod history;
 mod icons;
 mod incoming;
 mod keyboard;
+mod licenses;
 mod link;
 mod logo;
 mod menu;

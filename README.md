@@ -48,6 +48,9 @@ Download the file for your system from the
 | Android | `ticktapdrum-<version>-android.apk` | Open it on the phone and allow installing apps from that source. |
 | iPhone and iPad | `ticktapdrum-<version>-ios.ipa` | The file is not signed. A sideloading tool such as [Sideloadly](https://sideloadly.io) or [Impactor](https://github.com/khcrysalis/impactor) signs it with your Apple ID and installs it, from Windows or macOS. |
 
+A release also holds `ticktapdrum-<version>-android.aab`. It is the form Google Play takes, and does
+not install on a phone.
+
 The first time you start it, your system may warn you about an unknown app:
 
 - **Windows** says "Windows protected your PC". Choose **More info**, then **Run anyway**.
@@ -67,7 +70,7 @@ Once a day the app looks for a newer version, and when one is out it says so, wi
 opens the download for your system in the browser. It never downloads or installs anything by
 itself. "Skip this version" stays quiet about that one version. In the ☰ menu's Settings, "Check
 for updates" turns the daily look off, and "Check for updates now" looks at once. The iOS app does
-not check.
+not check, and neither does a copy from Google Play, which Google Play updates.
 
 ## Your projects
 
@@ -86,6 +89,9 @@ The app keeps the bank, your projects and the autosave in its data folder:
 | Android and iOS | Inside the app. Uninstalling the app deletes it. |
 
 On iPhone and iPad, exported files appear in the Files app, under **On My iPhone > TickTapDrum**.
+
+The app collects no data. The [privacy policy](docs/PRIVACY.md) says what it stores and when it
+uses the network.
 
 ## MIDI out
 

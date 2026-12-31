@@ -1,9 +1,11 @@
 //! TickTapDrum on Android.
 //!
 //! The crate builds to `libticktapdrum.so`, which the app's activity, a small subclass of
-//! `android.app.NativeActivity` (see `ports/android`), loads. It is empty on every other target, so
-//! `cargo build` and `cargo clippy` for the whole workspace still work on a desktop.
+//! `android.app.NativeActivity` (see `ports/android`), loads. Every other target gets only
+//! [`installer`], so `cargo build` and `cargo clippy` for the whole workspace still work on a
+//! desktop, and its tests run there.
 
+pub mod installer;
 #[cfg(target_os = "android")]
 mod picker;
 #[cfg(target_os = "android")]
@@ -156,12 +158,17 @@ mod android {
 
     /// Whether the Vulkan driver is the emulator's. Looks with a throwaway instance that has no
     /// window, so nothing is attached to the window yet.
+    ///
+    /// The driver's name is `gfxstream`, and on newer images it goes on with the driver of the
+    /// computer below it, such as `gfxstream (KosmicKrisp)` on a Mac.
     fn has_emulator_vulkan() -> bool {
         let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
         desc.backends = wgpu::Backends::VULKAN;
         let instance = wgpu::Instance::new(desc);
         let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::VULKAN));
-        adapters.iter().any(|a| a.get_info().driver == "gfxstream")
+        adapters
+            .iter()
+            .any(|a| a.get_info().driver.starts_with("gfxstream"))
     }
 
     /// Runs a future that native wgpu completes without waiting.
@@ -316,6 +323,30 @@ mod android {
         }
     }
 
+    /// The package name of the app that installed this copy, from `MainActivity.installerName`.
+    /// `None` when Android names none, or on an error.
+    fn installer_name(app: &AndroidApp) -> Option<String> {
+        let result = with_activity(app, |env, activity| {
+            let name = env
+                .call_method(
+                    activity,
+                    jni::jni_str!("installerName"),
+                    jni::jni_sig!("()Ljava/lang/String;"),
+                    &[],
+                )?
+                .l()?;
+            if name.is_null() {
+                return Ok(None);
+            }
+            let name = env.cast_local::<jni::objects::JString>(name)?;
+            name.try_to_string(env).map(Some)
+        });
+        result.unwrap_or_else(|e| {
+            tracing::warn!("could not read which app installed this one: {e}");
+            None
+        })
+    }
+
     /// Keeps the activity in landscape (either way up, by the sensor) or lets it turn freely,
     /// through `Activity.setRequestedOrientation`.
     fn set_landscape(app: &AndroidApp, on: bool) {
@@ -468,6 +499,14 @@ mod android {
         let locale = activity_locale(&app);
         tracing::info!("language {}", locale.as_deref().unwrap_or("unknown"));
 
+        let installer = installer_name(&app);
+        let check_updates = crate::installer::checks_for_updates(installer.as_deref());
+        tracing::info!(
+            "installed by {}, update check {}",
+            installer.as_deref().unwrap_or("no app"),
+            if check_updates { "on" } else { "off" }
+        );
+
         let orientation_app = app.clone();
         let options = eframe::NativeOptions {
             android_app: Some(app),
@@ -500,8 +539,10 @@ mod android {
                     .with_file_picker(crate::picker::pick)
                     .with_orientation_lock(move |on| set_landscape(&lock_app, on))
                     .with_back_leaves(move || move_to_background(&back_app))
-                    .with_keep_awake(move |on| keep_awake(&awake_app, on))
-                    .with_update_check();
+                    .with_keep_awake(move |on| keep_awake(&awake_app, on));
+                if check_updates {
+                    app = app.with_update_check();
+                }
                 if let Some(tag) = &locale {
                     app = app.with_system_locale(tag);
                 }

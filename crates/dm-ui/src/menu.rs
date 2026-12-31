@@ -1,7 +1,7 @@
 //! The menu under ☰, and the dialogs its items open: Save as, Open, Load default style, Export
 //! with its keyboard style step, Language, MIDI output, Paste a drum tab, Add grooves from a
-//! link, Grooves, Sound bank (in `soundbank.rs`), and the tempo when the strip has no room for it. Its Sound kits and Add
-//! instrument items open the dialogs in `sounds.rs`. See "One control strip" in `docs/DESIGN.md`.
+//! link, Grooves, Sound bank (in `soundbank.rs`), Licenses (in `licenses.rs`), and the tempo when
+//! the strip has no room for it. Its Sound kits and Add instrument items open the dialogs in `sounds.rs`. See "One control strip" in `docs/DESIGN.md`.
 //!
 //! It does everything the old Projects screen did. Starting a new project, opening one, opening
 //! a file or starting from a beat asks first when there are unsaved changes, and deleting always
@@ -13,6 +13,7 @@ use crate::grooves::{self, GrooveEvent, GroovesView};
 use crate::i18n::{self, Locale};
 use crate::icons;
 use crate::keyboard::{self, Goal, StyleStep};
+use crate::licenses;
 use crate::link;
 use crate::pictures::RowLabels;
 use crate::projects::{ProjectEvent, ProjectsView};
@@ -137,6 +138,8 @@ enum Shown {
     MidiOutput,
     MidiInput,
     SoundBank,
+    /// The licenses of the app and of what it contains.
+    Licenses,
     /// The tab being pasted, and why the last try was refused, if it was.
     PasteTab {
         text: String,
@@ -704,6 +707,13 @@ fn settings_items(
             ui.close();
         }
     }
+    if ui
+        .add(item(icons::FILE_TEXT, &tr!("menu-licenses")))
+        .clicked()
+    {
+        open(Shown::Licenses);
+        ui.close();
+    }
 }
 
 impl Menu {
@@ -819,6 +829,9 @@ impl Menu {
                     self.ask = Some(Ask::DeleteSoundfont(name));
                 }
                 closed
+            }
+            Shown::Licenses => {
+                widgets::dialog(ctx, "licenses", &tr!("menu-licenses"), licenses::contents).closed
             }
             Shown::PasteTab { text, refusal } => {
                 let options = &mut self.tab_options;

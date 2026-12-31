@@ -755,7 +755,7 @@ fn title(ui: &mut egui::Ui, text: String) {
     ui.add_space(12.0);
 }
 
-/// Small, quiet text for details: sizes and the licence.
+/// Small, quiet text for details: sizes and the license.
 fn note(ui: &mut egui::Ui, text: String) {
     wrapped(ui, egui::RichText::new(text).size(12.5).weak());
 }
@@ -822,7 +822,7 @@ pub(crate) fn mib(bytes: u64) -> u64 {
     (bytes as f64 / (1024.0 * 1024.0)).round() as u64
 }
 
-/// The bank's licence line. The bank's own line is English; a bank this app knows has a
+/// The bank's license line. The bank's own line is English; a bank this app knows has a
 /// translated one.
 fn license() -> String {
     match BANK.id {

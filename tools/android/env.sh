@@ -48,4 +48,5 @@ ADB="$sdk/platform-tools/adb"
 
 apk="$android_project/app/build/outputs/apk/debug/app-debug.apk"
 release_apk="$android_project/app/build/outputs/apk/release/app-release.apk"
+release_bundle="$android_project/app/build/outputs/bundle/release/app-release.aab"
 app_id="dev.rrgmc.ticktapdrum"

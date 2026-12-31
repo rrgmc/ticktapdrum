@@ -179,6 +179,8 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The APK, for everyone, and the App Bundle (.aab), which only Google Play takes. The bundle is
+  # attached to the release for its upload to Play Console; see ports/android/play/README.md.
   android:
     name: Build (android)
     needs: version
@@ -224,7 +226,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "DM_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
-      - name: Release APK
+      - name: Release APK and bundle
         env:
           DM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           DM_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -233,16 +235,28 @@ jobs:
           bash tools/android/build.sh --apk-release
           mkdir -p dist
           cp ports/android/app/build/outputs/apk/release/app-release.apk "dist/ticktapdrum-$VERSION-android.apk"
+          # The library is already built, so this only packages it again.
+          bash tools/android/build.sh --bundle
+          cp ports/android/app/build/outputs/bundle/release/app-release.aab "dist/ticktapdrum-$VERSION-android.aab"
 
       - name: Check the signature and version
-        # Fails when the APK is signed with the debug key or carries the wrong version.
+        # Fails when the APK is signed with the debug key or carries the wrong version, or when the
+        # bundle is not signed with the APK's key.
         run: |
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           APK="dist/ticktapdrum-$VERSION-android.apk"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee signer.txt
-          ! grep -q "CN=Android Debug" signer.txt
+          if grep -q "CN=Android Debug" signer.txt; then
+            echo "::error::The APK is signed with the debug key."
+            exit 1
+          fi
           "$BUILD_TOOLS/aapt2" dump badging "$APK" | head -1 | tee badging.txt
           grep -q "versionCode='$DM_VERSION_CODE' versionName='$VERSION'" badging.txt
+          APK_KEY="$(sed -n 's/.*certificate SHA-256 digest: //p' signer.txt | head -1)"
+          BUNDLE_KEY="$(keytool -printcert -jarfile "dist/ticktapdrum-$VERSION-android.aab" \
+            | sed -n 's/^.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+          echo "APK key $APK_KEY, bundle key $BUNDLE_KEY"
+          [ -n "$APK_KEY" ] && [ "$APK_KEY" = "$BUNDLE_KEY" ]
           rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v7

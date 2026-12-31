@@ -39,6 +39,7 @@ pub(crate) const EYE_SLASH: &str = "\u{E224}";
 pub(crate) const FILE_ARROW_UP: &str = "\u{E61E}";
 pub(crate) const FILE_AUDIO: &str = "\u{EA20}";
 pub(crate) const FILE_PLUS: &str = "\u{E236}";
+pub(crate) const FILE_TEXT: &str = "\u{E23A}";
 pub(crate) const FLOPPY_DISK: &str = "\u{E248}";
 pub(crate) const FOLDER: &str = "\u{E24A}";
 pub(crate) const FOLDER_OPEN: &str = "\u{E256}";

@@ -220,7 +220,7 @@ pub(crate) fn list(
 }
 
 /// The grooves that come with the app, from the Ready-made styles dialog: what they are and
-/// where they are from, with links to the dataset and its licence, then each groove with Play
+/// where they are from, with links to the dataset and its license, then each groove with Play
 /// and Load. Load sends [`GrooveEvent::Add`], which the menu turns into starting a new project
 /// from the groove, as a ready-made style does. They cannot be deleted.
 pub(crate) fn magenta_list(ui: &mut egui::Ui, view: &GroovesView, events: &mut Vec<GrooveEvent>) {
