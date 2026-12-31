@@ -50,6 +50,10 @@ mod sounds;
 mod store;
 mod strip;
 mod tempo;
+#[cfg(not(target_os = "ios"))]
+mod updates;
+#[cfg(target_os = "ios")]
+#[path = "updates/ios.rs"]
 mod updates;
 mod widgets;
 
@@ -432,7 +436,9 @@ impl DrumApp {
 
     /// For a host that can open a web page: checks for a newer release at start-up and then
     /// once a day, tells the person in a dialog with a link to the download, and offers the
-    /// setting and "Check now" in the menu. See `updates.rs`.
+    /// setting and "Check now" in the menu. See `updates.rs`. Not on iOS, where the App Store
+    /// updates the app.
+    #[cfg(not(target_os = "ios"))]
     pub fn with_update_check(mut self) -> Self {
         self.updates = Some(updates::Updates::new());
         self

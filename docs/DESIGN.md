@@ -902,8 +902,11 @@ Check this first, with a window that shows a single button. If it does not work:
 - **Project settings**: `TARGETED_DEVICE_FAMILY` `1,2` (iPhone and iPad); exclude `x86_64` from
   simulator builds; deployment target iOS 15.0, and export `IPHONEOS_DEPLOYMENT_TARGET=15.0` for
   cargo too, so code compiled by the `cc` crate matches.
-- **The bank** (238 MB) downloads on the first start, as on Android. The download uses rustls with
-  its own root certificates, so it needs nothing from the system. Whether a large download over
+- **The bank** (238 MB) downloads on the first start, as on Android. On iOS every download uses the
+  system's TLS, through `native-tls` and the Security framework, not rustls: with an encryption
+  library of its own, the app would need a French declaration for the App Store. `tools/ios/build.sh`
+  fails when such a library gets into the app. This way offers TLS 1.2 at most, so a groove link to a
+  server that accepts only TLS 1.3 fails. Whether a large download over
   mobile data needs a warning is a product question to raise, not to decide alone.
 - **The file dialogs** are already turned off on iOS (`crates/dm-ui/src/files.rs`); the Projects
   screen hides those buttons there.

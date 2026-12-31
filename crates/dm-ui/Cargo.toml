@@ -32,6 +32,10 @@ update-check = { workspace = true }
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 rfd = "0.18"
 
+# The update check's download, with rustls. iOS has no update check; see `src/updates/ios.rs`.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+update-check = { workspace = true, features = ["http"] }
+
 # The system's language. Android's host reads it from the activity's configuration instead.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 sys-locale = { workspace = true }
