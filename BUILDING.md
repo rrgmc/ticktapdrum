@@ -266,6 +266,9 @@ lists them. A new development build may need the network on its first start, to 
 certificate. You can also open `ports/ios/TickTapDrum.xcodeproj` in Xcode after a build and press
 Run, provided the project was generated with `DM_IOS_TEAM` set.
 
+The App Store page's texts, pictures and suggested answers for Apple's forms are in
+[`ports/ios/app-store/README.md`](ports/ios/app-store/README.md).
+
 ### Drive it without touching the screen
 
 `tools/ios/drive.sh` taps, rotates, presses Home and takes screenshots through a UI test, with

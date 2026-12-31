@@ -1,0 +1,31 @@
+O TickTapDrum cria batidas de bateria. Você não precisa saber música: toque em um quadro da grade, e uma peça da bateria toca naquele momento.
+
+COMO FUNCIONA
+Cada linha é uma peça, como bumbo, caixa ou chimbal. Cada quadro é um momento no tempo. Toque em um quadro para ligar ou desligar, ou arraste para pintar vários. Aperte Tocar e mude a batida enquanto ela toca.
+
+O QUE VOCÊ PODE FAZER
+• Comece com uma batida pronta: Rock, Pop, Hip-hop, Funk, Bossa nova, House ou Reggae.
+• Escolha entre 359 batidas e viradas gravadas por bateristas, em 24 estilos, e mude o que quiser.
+• Toque os pads de bateria com os dedos e grave na grade o que você toca.
+• Monte uma música com padrões, como A A B A.
+• Escolha um dos 63 kits de bateria.
+• Ajuste o andamento e o swing. Toque no ritmo de uma música para achar o andamento dela.
+• Ajuste o volume de cada peça, deixe-a muda ou ouça só ela. Os passos podem ser fortes ou suaves.
+• Mostre cada peça pelo nome, por um desenho ou pelos dois.
+• Desfaça e refaça qualquer mudança. O aplicativo salva a batida enquanto você trabalha.
+
+COM OUTROS INSTRUMENTOS E PROGRAMAS
+• Conecte um teclado MIDI para gravar uma batida tocando nele, ou para tocar a sua batida com os sons do teclado.
+• Adicione grooves com o link de um arquivo MIDI ou de um pacote zip.
+• Cole alguns compassos de uma tablatura de bateria.
+• Exporte um arquivo MIDI para outros programas de música ou um arquivo WAV para ouvir em qualquer lugar. Os dois aparecem no app Arquivos.
+
+BOM SABER
+• Os sons da bateria são um download separado de 227 MiB, que o aplicativo oferece na primeira vez que abre. Depois eles ocupam 262 MiB no aparelho. Use Wi-Fi se o seu plano de dados for limitado.
+• Depois desse download, o aplicativo funciona sem internet. Só adicionar um groove de um link precisa dela.
+• Não há anúncios, compras nem contas, e o aplicativo não coleta dados.
+• O aplicativo está em português do Brasil e em inglês.
+• O TickTapDrum tem código aberto, sob a licença MIT.
+
+CRÉDITOS
+As batidas de bateristas vêm do Groove MIDI Dataset (Gillick, Roberts, Engel, Eck e Bamman, 2019), sob a licença CC BY 4.0, e foram adaptadas à grade de 16 passos. Os sons da bateria são o ColomboGMGS2, de W.D. Tharinda Perera, oferecido sob a licença CC BY-SA 4.0.
