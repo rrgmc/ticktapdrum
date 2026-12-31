@@ -2023,8 +2023,8 @@ Three independent pieces, then the interface:
 ### What milestone 15 found (2026-11-21)
 
 - A file dropped on the desktop window, or shared to the app, is added when its name ends in
-  `.sf2`. Where there is no picker (iOS), sharing is the only way to add one, and the dialog says
-  so.
+  `.sf2`. iOS has no picker and receives no shared files, so there is no way to add one there, and
+  the dialog offers none.
 - Adding runs while the engine plays on; the switch comes once the copy is loaded and found to
   have drum kits. A file already added is never deleted by a failed second add.
 - In GeneralUser GS 2.0.3, Standard (128:0) has a sound for keys 27 to 87. ColomboGMGS2's Swirls
