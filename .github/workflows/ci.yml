@@ -1,6 +1,6 @@
 # Checks every push to master, every pull request, the merge queue's runs, and each release tag
 # (the release workflow calls this one before it publishes):
-#   - the format check and clippy, on Linux;
+#   - the format check, clippy and the Licenses page's texts, on Linux;
 #   - the tests, on Linux, Windows and macOS;
 #   - a debug build of the Android app;
 #   - a debug build of the iOS app, for the simulator and unsigned for devices;
@@ -231,6 +231,9 @@ jobs:
 
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: The Licenses page names every library
+        run: python3 tools/licenses/licenses.py --check
 
   test:
     name: Tests (${{ matrix.os }})

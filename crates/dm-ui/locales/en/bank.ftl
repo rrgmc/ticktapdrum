@@ -5,10 +5,10 @@ bank-offer-title = Get the drum sounds
 bank-offer = To play your beats, TickTapDrum needs a set of recorded drum sounds called { $bank }. Download it once and it stays on this device.
 # Sizes in whole mebibytes (MiB): the download, and the space the bank takes once installed.
 bank-offer-sizes = Download: { $download } MiB. Space used: { $space } MiB.
-# The licence of the bank ColomboGMGS2.
-bank-license-colombo = Licence: CC-BY-SA 4.0, claimed in the file; its credits name other banks among its sample sources.
-# The licence of another bank. $license is the bank's own English text.
-bank-license = Licence: { $license }.
+# The license of the bank ColomboGMGS2.
+bank-license-colombo = License: CC-BY-SA 4.0, claimed in the file; its credits name other banks among its sample sources.
+# The license of another bank. $license is the bank's own English text.
+bank-license = License: { $license }.
 bank-download = Download
 
 bank-installing-title = Getting the drum sounds

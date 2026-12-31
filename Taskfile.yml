@@ -61,6 +61,11 @@ tasks:
     cmds:
       - cargo test --workspace
 
+  licenses:
+    desc: Collect the license texts that the Licenses page shows. Run it when CI says that they changed.
+    cmds:
+      - '{{if eq OS "windows"}}python{{else}}python3{{end}} tools/licenses/licenses.py'
+
   check:
     desc: Format check, clippy and tests, in the order a failure is cheapest to read.
     cmds:

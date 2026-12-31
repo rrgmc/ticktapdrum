@@ -196,3 +196,7 @@ menu-updates-automatic-tip = Once a day, look for a newer version of TickTapDrum
 menu-updates-check = Check for updates now
 # Shown on the item, greyed out, while the check runs.
 menu-updates-checking = Checking for updates…
+# Opens the list of licenses of the app and of the libraries and fonts in it. Also the title.
+menu-licenses = Licenses
+# The line at the top of that list. crates.io and GitHub are websites. The texts themselves are in English.
+menu-licenses-about = TickTapDrum contains work of these projects. Tap a name to read its license. The source code of the libraries is on crates.io or GitHub.

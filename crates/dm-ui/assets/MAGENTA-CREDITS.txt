@@ -5,7 +5,7 @@ Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck and David Bamman. "Learning 
 Inverse Sequence Transformations." International Conference on Machine Learning (ICML), 2019.
 https://magenta.tensorflow.org/datasets/groove
 
-Licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0):
+Licensed under the Creative Commons Attribution 4.0 International license (CC BY 4.0):
 https://creativecommons.org/licenses/by/4.0/
 
 Changes made for TickTapDrum: only the takes TickTapDrum can play were kept (in 4/4, on the
