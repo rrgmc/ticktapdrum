@@ -1,1 +1,0 @@
-- On iPhone and iPad, downloads use the system's own encryption instead of a library inside the app.
