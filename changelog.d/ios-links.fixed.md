@@ -1,1 +1,0 @@
-- On iPhone and iPad, links open in the browser. Before, a tap on one did nothing.
