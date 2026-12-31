@@ -3909,8 +3909,8 @@ dependencies = [
 
 [[package]]
 name = "sm-androidlog"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "tracing",
  "tracing-subscriber",
@@ -3918,8 +3918,8 @@ dependencies = [
 
 [[package]]
 name = "sm-audio-out"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "cpal",
  "thiserror 2.0.21",
@@ -3929,8 +3929,8 @@ dependencies = [
 
 [[package]]
 name = "sm-bank"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "rustls",
  "sha1",
@@ -3943,16 +3943,16 @@ dependencies = [
 
 [[package]]
 name = "sm-ios"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "tracing",
 ]
 
 [[package]]
 name = "sm-locale"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -3961,8 +3961,8 @@ dependencies = [
 
 [[package]]
 name = "sm-midi-io"
-version = "0.6.2"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.2#30ac3fad5b2f8c500bba1d04cbd3819a0bffd92d"
+version = "0.9.3"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.3#6264425c3efdc2762088ef1ddc4d6a0fec98ad7b"
 dependencies = [
  "midir",
 ]
