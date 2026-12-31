@@ -9,6 +9,21 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-31
+
+### Added
+
+- **☰ > Settings > Licenses** shows the licenses of the app and of the libraries, fonts and beats in it.
+- **☰ > Settings > Privacy policy** opens the app's privacy policy in the browser.
+
+### Removed
+
+- **Paste a drum tab** on iPhone and iPad no longer links to websites with drum tabs. Pasting a tab still works.
+
+### Fixed
+
+- On iPhone and iPad, links open in the browser. Before, a tap on one did nothing.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added
@@ -203,7 +218,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.7.0...v1.8.0

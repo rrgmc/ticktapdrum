@@ -1,1 +1,0 @@
-- **☰ > Settings > Licenses** shows the licenses of the app and of the libraries, fonts and beats in it.
