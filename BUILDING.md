@@ -51,7 +51,8 @@ cargo run --release -p dm-bank --example install -- <folder>
 
 The icon drawings are in `docs/icon/`. After changing one, run `cargo run -p dm-icons --release`
 and commit the files it writes: the iOS app icon, the desktop icons in `apps/dm-desktop/assets/`,
-and the Android launcher icon layers in `ports/android/app/src/main/res/`. It runs on any system
+the Android launcher icon layers in `ports/android/app/src/main/res/`, and Google Play's icon and
+feature graphic in `ports/android/play/`. It runs on any system
 and needs no image tools.
 
 ### Checks
@@ -158,6 +159,34 @@ keyPassword=...
 Or set `DM_KEYSTORE_FILE`, `DM_KEYSTORE_PASSWORD`, `DM_KEY_ALIAS` and `DM_KEY_PASSWORD`, which win
 over the file. `DM_VERSION_NAME` and `DM_VERSION_CODE` set the version; they default to `0.1.0`
 and `1`.
+
+### Build a bundle for Google Play
+
+Google Play takes an Android App Bundle (`.aab`), not an APK. This builds one at
+`ports/android/app/build/outputs/bundle/release/app-release.aab`, with the same library, version
+and signing key as the release APK:
+
+```sh
+tools/android/build.sh --bundle
+```
+
+A bundle does not install on a device by itself. To test one, let
+[bundletool](https://github.com/google/bundletool/releases), a single jar, make and install the
+APKs that Play would make from it. It needs `adb` on the `PATH`, and signs the APKs with the debug
+key unless `--ks` names another:
+
+```sh
+java -jar bundletool-all.jar build-apks --bundle app-release.aab --output app.apks --connected-device
+java -jar bundletool-all.jar install-apks --apks app.apks
+```
+
+Google Play updates the copies it installs, and its rules do not let them update in another way.
+So the app leaves out its update check when Google Play installed it
+([`installer.rs`](apps/dm-android/src/installer.rs)). To see it, install an APK as Play would, with
+`adb install -i com.android.vending <apk>`: **☰ > Settings** then has no "Check for updates".
+
+The store listing, the answers for Play Console's forms and what to check before the first upload
+are in [`ports/android/play/README.md`](ports/android/play/README.md).
 
 ## iOS
 

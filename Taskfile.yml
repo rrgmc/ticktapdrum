@@ -5,6 +5,7 @@
 #   task build:android             # the APK; RELEASE=1 for an optimised library
 #   task run:android               # install it on the connected device and show its log
 #   task build:android:release     # the signed release APK
+#   task build:android:bundle      # the signed App Bundle for Google Play
 #   task package VERSION=0.2.0     # this system's desktop packages, into dist/
 #   task build:ios                 # the iOS app (macOS only); DM_IOS_TEAM signs it for devices
 #   task run:ios                   # start it on a simulator; DEVICE=1 for a connected device
@@ -76,6 +77,11 @@ tasks:
     desc: Build the signed release APK (key from ports/android/keystore.properties or DM_KEYSTORE_*).
     cmds:
       - '"{{.SH}}" tools/android/build.sh --apk-release'
+
+  build:android:bundle:
+    desc: Build the signed App Bundle (.aab) for Google Play (key as for build:android:release).
+    cmds:
+      - '"{{.SH}}" tools/android/build.sh --bundle'
 
   package:
     desc: "Build this system's desktop packages into dist/, e.g. `task package VERSION=0.2.0`."
