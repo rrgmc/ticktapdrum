@@ -1,0 +1,31 @@
+TickTapDrum makes drum beats. You need no music knowledge: tap a box in the grid, and a drum plays at that moment.
+
+HOW IT WORKS
+Each row is a drum, such as kick, snare or hi-hat. Each box is a moment in time. Tap a box to turn it on or off, or drag to paint several. Press Play and change the beat while it plays.
+
+WHAT YOU CAN DO
+• Start from a ready-made beat: Rock, Pop, Hip-hop, Funk, Bossa nova, House or Reggae.
+• Choose from 359 beats and fills that drummers recorded, in 24 styles, and change them as you like.
+• Play the drum pads with your fingers, and record what you play into the grid.
+• Build a song from patterns, such as A A B A.
+• Choose one of 63 drum kits.
+• Set the tempo and the swing. Tap in time with a song to find its tempo.
+• Set the volume of each drum, mute it, or hear it alone. Steps can be loud or soft.
+• Show each drum by its name, by a picture, or by both.
+• Undo and redo every change. The app saves your beat as you work.
+
+WITH OTHER MUSIC GEAR AND SOFTWARE
+• Connect a MIDI keyboard to record a beat by playing it, or to play your beat with the keyboard's own sounds.
+• Add grooves from a link to a MIDI file or a zip pack.
+• Paste a few bars of a drum tab.
+• Export a MIDI file for other music software, or a WAV file to listen to anywhere. Both appear in the Files app.
+
+GOOD TO KNOW
+• The drum sounds are a separate download of 227 MiB, which the app offers on the first start. They then take 262 MiB on your device. Use Wi-Fi if your data plan is limited.
+• After that download the app works offline. Only adding a groove from a link needs the internet.
+• There are no ads, no purchases and no accounts, and the app collects no data.
+• The app is in English and Brazilian Portuguese.
+• TickTapDrum is open source, under the MIT license.
+
+CREDITS
+The beats by drummers come from the Groove MIDI Dataset (Gillick, Roberts, Engel, Eck and Bamman, 2019), licensed under CC BY 4.0, and were changed to fit the 16-step grid. The drum sounds are ColomboGMGS2 by W.D. Tharinda Perera, offered under CC BY-SA 4.0.

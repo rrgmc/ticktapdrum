@@ -1,0 +1,13 @@
+TickTapDrum is a drum machine. It has no accounts, no purchases and no ads.
+
+First start: the app offers to download its drum sounds (227 MiB) and shows the size. Tap Download. The app plays nothing before that. The download comes from the developer's release page on GitHub.
+
+To try it:
+1. Tap boxes in the grid, then tap the Play button at the top left.
+2. Open the menu (the button with three lines) and tap "Load default style" for ready-made beats, or "Grooves by real drummers" there.
+3. Tap the button with four squares for the drum pads.
+4. In the menu, tap "Export" to save a MIDI or WAV file. It appears in the Files app, under TickTapDrum.
+
+MIDI keyboards are optional. Nothing else needs extra equipment.
+
+Licenses are in the menu under Settings > Licenses, and the privacy policy is under Settings > Privacy policy. The app holds beats from the Groove MIDI Dataset (CC BY 4.0). The drum sounds it downloads are ColomboGMGS2 by W.D. Tharinda Perera (CC BY-SA 4.0).

@@ -8,6 +8,5 @@ soundbank-delete = Apagar
 soundbank-delete-question = Apagar o SoundFont { $name } deste aparelho?
 soundbank-add = Adicionar um arquivo SoundFont
 soundbank-add-hint = Uma cópia do arquivo .sf2 fica guardada no app.
-soundbank-add-share = Para adicionar um SoundFont, compartilhe um arquivo .sf2 com o TickTapDrum.
 soundbank-adding = Adicionando { $name }
 soundbank-file-kind = SoundFont

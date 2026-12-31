@@ -16,7 +16,7 @@ pub(crate) struct BankView<'a> {
     pub(crate) added: &'a [UserSoundfont],
     /// The SoundFont being added and the share copied, if one is.
     pub(crate) adding: Option<(&'a str, Option<f32>)>,
-    /// Whether this platform can pick a file to add.
+    /// Whether this platform can pick a file to add. iOS cannot, so the dialog offers nothing there.
     pub(crate) can_add: bool,
 }
 
@@ -92,12 +92,6 @@ pub(crate) fn contents(
         }
         ui.label(
             egui::RichText::new(tr!("soundbank-add-hint"))
-                .small()
-                .weak(),
-        );
-    } else {
-        ui.label(
-            egui::RichText::new(tr!("soundbank-add-share"))
                 .small()
                 .weak(),
         );
