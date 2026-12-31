@@ -139,11 +139,14 @@ fn show_dialog<R>(
         ui.set_width(width);
         ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(title).size(22.0).strong());
+            // The close button goes first, so the title gets the room that is left.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.add(button(crate::icons::X, "")).clicked() {
                     close = true;
                 }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    dialog_title(ui, title);
+                });
             });
         });
         ui.separator();
@@ -158,6 +161,24 @@ fn show_dialog<R>(
         closed: close || response.should_close(),
         inner: response.inner,
     }
+}
+
+/// A dialog's title on one line. A title too long for the room beside the close button, such as a
+/// Portuguese one on a phone, gets smaller letters, and is cut with "…" if it still does not fit.
+fn dialog_title(ui: &mut egui::Ui, title: &str) -> egui::Response {
+    const SIZE: f32 = 22.0;
+    const SMALLEST: f32 = 16.0;
+    let text = |size: f32| RichText::new(title).size(size).strong();
+    let full = egui::WidgetText::from(text(SIZE)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Extend),
+        f32::INFINITY,
+        egui::TextStyle::Body,
+    );
+    let share = ui.available_width() / full.size().x.max(1.0);
+    // Rounded down, so that the smaller letters are sure to fit.
+    let size = (SIZE * share).floor().clamp(SMALLEST, SIZE);
+    ui.add(egui::Label::new(text(size)).truncate())
 }
 
 /// The colour of a drum family: on lit steps, on the stripe beside a row's name and in the drum
@@ -217,4 +238,41 @@ pub(crate) fn confirm(
         answer = Some(false);
     }
     answer
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The width and height that a dialog's title takes in a line of `room` points.
+    fn title_size(title: &str, room: f32) -> Vec2 {
+        let ctx = egui::Context::default();
+        crate::icons::install(&ctx);
+        let mut size = Vec2::ZERO;
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(Vec2::new(room, TAP), |ui| {
+                size = dialog_title(ui, title).rect.size();
+            });
+        });
+        // Nothing draws here, so the font textures are never uploaded.
+        output.textures_delta.clear();
+        size
+    }
+
+    #[test]
+    fn a_long_dialog_title_shrinks_to_its_room() {
+        let title = "Grooves de bateristas de verdade";
+        let whole = title_size(title, 1000.0);
+        let small = title_size(title, whole.x * 0.85);
+        assert!(small.x <= whole.x * 0.85, "{small} in {}", whole.x * 0.85);
+        assert!(small.y < whole.y, "smaller letters, still one line");
+        // Far too little room: cut, not wrapped or drawn past its room.
+        let cut = title_size(title, whole.x * 0.4);
+        assert!(cut.x <= whole.x * 0.4 && cut.y <= small.y);
+    }
+
+    #[test]
+    fn a_short_dialog_title_keeps_its_size() {
+        assert_eq!(title_size("Export", 300.0), title_size("Export", 1000.0));
+    }
 }
