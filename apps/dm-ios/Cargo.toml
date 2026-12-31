@@ -20,7 +20,7 @@ midi = ["dm-ui/midi"]
 
 [target.'cfg(target_os = "ios")'.dependencies]
 dm-ui = { workspace = true }
-eframe = { workspace = true, features = ["default_fonts", "wgpu"] }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "links"] }
 # The app's log; lib.rs sends it to stderr and the system log.
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

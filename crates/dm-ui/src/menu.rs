@@ -221,6 +221,10 @@ const TAB_PAGES: [(&str, &str); 2] = [
     ),
 ];
 
+/// Whether the Paste a drum tab dialog links to [`TAB_PAGES`]. Not on iOS: people upload the tabs
+/// there, often of other people's songs, and App Store review may refuse an app that leads to them.
+const TAB_LINKS: bool = !cfg!(target_os = "ios");
+
 /// Links that open `pages` in the browser, one per line, under a short heading.
 fn page_links(ui: &mut egui::Ui, heading: &str, pages: &[(&str, &str)]) {
     ui.label(big(heading).strong());
@@ -714,6 +718,26 @@ fn settings_items(
         open(Shown::Licenses);
         ui.close();
     }
+    // The stores ask for a way to the policy from inside the app.
+    let policy = privacy_policy(i18n::language());
+    if ui
+        .add(item(icons::LINK, &tr!("menu-privacy")))
+        .on_hover_text(policy)
+        .clicked()
+    {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(policy));
+        ui.close();
+    }
+}
+
+/// The page with the privacy policy, in the language of the app.
+fn privacy_policy(language: Locale) -> &'static str {
+    match language {
+        Locale::English => "https://github.com/rrgmc/ticktapdrum/blob/master/docs/PRIVACY.md",
+        Locale::BrazilianPortuguese => {
+            "https://github.com/rrgmc/ticktapdrum/blob/master/docs/PRIVACY.pt-BR.md"
+        }
+    }
 }
 
 impl Menu {
@@ -1157,7 +1181,9 @@ fn paste_tab(
 ) -> bool {
     let mut done = false;
     ui.label(tr!("menu-paste-tab-hint"));
-    page_links(ui, &tr!("menu-paste-tab-sources"), &TAB_PAGES);
+    if TAB_LINKS {
+        page_links(ui, &tr!("menu-paste-tab-sources"), &TAB_PAGES);
+    }
     ui.separator();
     // The box is not focused when the dialog opens. A tap on it brings up a phone's keyboard,
     // with its paste button, and nothing then asks for focus again, which on Android would

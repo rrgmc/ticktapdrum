@@ -191,3 +191,5 @@ menu-updates-checking = Procurando atualizações…
 menu-licenses = Licenças
 # The line at the top of that list. crates.io and GitHub are websites. The texts themselves are in English.
 menu-licenses-about = O TickTapDrum contém o trabalho destes projetos. Toque em um nome para ler a licença, em inglês. O código-fonte das bibliotecas está em crates.io ou no GitHub.
+# Opens the page with the privacy policy in the browser.
+menu-privacy = Política de privacidade
