@@ -1,0 +1,1 @@
+- **Paste a drum tab** on iPhone and iPad no longer links to websites with drum tabs. Pasting a tab still works.
