@@ -3,6 +3,7 @@ package dev.rrgmc.ticktapdrum;
 import android.app.NativeActivity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -53,6 +54,25 @@ public class MainActivity extends NativeActivity {
                 getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }
         });
+    }
+
+    /**
+     * The package name of the app that installed this one, such as com.android.vending for Google
+     * Play, or null when Android names none. The Rust library asks, to leave out the update check
+     * in a copy from Google Play (see apps/dm-android/src/installer.rs). Callable from any thread.
+     */
+    @SuppressWarnings("deprecation")
+    public String installerName() {
+        PackageManager packages = getPackageManager();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            try {
+                return packages.getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+            } catch (PackageManager.NameNotFoundException e) {
+                Log.w(TAG, "the app does not find its own package", e);
+                return null;
+            }
+        }
+        return packages.getInstallerPackageName(getPackageName());
     }
 
     /**
