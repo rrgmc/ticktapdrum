@@ -1,1 +1,0 @@
-- **☰ > Settings > Privacy policy** opens the app's privacy policy in the browser.
