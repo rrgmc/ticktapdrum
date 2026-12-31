@@ -10,7 +10,7 @@ These are the owner's decisions. The rest of this page works with either answer.
 
 1. **[Whether children are in the target audience](#target-audience).**
 2. **[Whether the drum sounds' rights are clear enough](#the-drum-sounds).**
-3. **[Whether to add the notices of the bundled fonts and libraries](#licences) before publishing.**
+3. **[Whether to add the notices of the bundled fonts and libraries](#licenses) before publishing.**
 
 ## The bundle and its key
 
@@ -128,21 +128,21 @@ groups the app is designed for, and treats the groups under 13 as children.
 
 The answer can be changed later, with a new review.
 
-## Licences
+## Licenses
 
-| Work | Where | Licence | Through Google Play? |
+| Work | Where | License | Through Google Play? |
 |---|---|---|---|
 | TickTapDrum's code, icon, drum pictures and seven ready-made beats | in the app | MIT | Yes. |
-| 359 beats from the Groove MIDI Dataset, by Google Magenta | in the app | CC BY 4.0 | Yes, with credit. The app shows the credit, the changes and links to the source and the licence, and the listing repeats the credit. |
+| 359 beats from the Groove MIDI Dataset, by Google Magenta | in the app | CC BY 4.0 | Yes, with credit. The app shows the credit, the changes and links to the source and the license, and the listing repeats the credit. |
 | Phosphor Icons, Bold | in the app | MIT | Yes, with its notice. See the doubt below. |
 | egui's fonts: Ubuntu Light, Hack, Noto Emoji, and a part of emoji-icon-font | in the app | Ubuntu Font Licence 1.0; MIT and Bitstream Vera; SIL Open Font License 1.1; MIT | Yes, with their notices. See the doubt below. |
 | The Rust libraries in `Cargo.lock` | in the app | mostly MIT or Apache 2.0; not checked one by one | Yes for those two, with their notices. See the doubt below. |
 | ColomboGMGS2 Vanilla 17.11, by W.D. Tharinda Perera: the drum sounds | **not in the app**; downloaded from a GitHub release of the author of TickTapDrum | CC BY-SA 4.0, claimed in the file | **Doubtful.** See below. |
 
-**Doubt: missing notices.** The MIT, Apache, Ubuntu and SIL licences ask that their text goes with
+**Doubt: missing notices.** The MIT, Apache, Ubuntu and SIL licenses ask that their text goes with
 each copy. The repository has the text for Phosphor, but the app has no page that shows any of
 them, and neither the APK nor the bundle holds them. This is also so for the copies on GitHub. A
-"Licences" page in the app would settle it.
+"Licenses" page in the app would settle it.
 
 ### The drum sounds
 

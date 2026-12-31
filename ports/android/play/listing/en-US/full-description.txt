@@ -24,7 +24,7 @@ GOOD TO KNOW
 • After that download the app works offline. Only adding a groove from a link needs the internet.
 • There are no ads, no purchases and no accounts, and the app collects no data.
 • The app is in English and Brazilian Portuguese.
-• TickTapDrum is open source, under the MIT licence: https://github.com/rrgmc/ticktapdrum
+• TickTapDrum is open source, under the MIT license: https://github.com/rrgmc/ticktapdrum
 
 CREDITS
 The beats by drummers come from the Groove MIDI Dataset (Gillick, Roberts, Engel, Eck and Bamman, 2019), licensed under CC BY 4.0, and were changed to fit the 16-step grid. The drum sounds are ColomboGMGS2 by W.D. Tharinda Perera, offered under CC BY-SA 4.0.
