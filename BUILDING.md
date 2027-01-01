@@ -409,8 +409,14 @@ break one system and not another. A break the quick tier misses shows on `master
 Code that only one system compiles lives in files of its own, so `ci.yml` can tell which system
 a change affects: `apps/dm-desktop/src/platform/`, `crates/dm-audio/src/aaudio.rs`,
 `crates/dm-midi/src/sender_android.rs` and `crates/dm-midi/src/sender/virtual_*.rs`,
-`crates/dm-ui/src/files/dialog_*.rs`, and the `dm-android` and `dm-ios` crates. Add a new such
-file to the platform lists in `ci.yml`'s "changes" job.
+`crates/dm-ui/src/files/dialog_*.rs`, `crates/dm-groove/src/tls/ios.rs`,
+`crates/dm-ui/src/updates/ios.rs`, and the `dm-android` and `dm-ios` crates. Add a new such file to
+the platform lists in `ci.yml`'s "changes" job.
+
+The Actions variable `CI_PAUSED`, set to `on` for the repository or its organization, pauses CI and
+the website's publishing. "CI result" is then skipped, which GitHub counts as passed, so nothing
+tests a pull request: run every check locally first. Release tags and runs started by hand work as
+always.
 
 **`release.yml`** runs when a version tag is pushed. It runs the whole of `ci.yml` on the tag,
 then builds every package and publishes them,
