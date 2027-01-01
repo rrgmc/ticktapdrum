@@ -20,8 +20,9 @@
 # Android, and the same for iOS. So does a release's version pull request: the workspace version
 # (Cargo.toml's version and the workspace crates' versions in Cargo.lock) together with the
 # changelog merge (CHANGELOG.md and the deleted entries in changelog.d/), since the release
-# workflow builds the tag. The last job, "CI result", always runs and fails if any job before it
-# failed or was cancelled; skipped jobs count as passed. It is the one check master's branch
+# workflow builds the tag. The last job, "CI result", runs unless CI is paused (see "changes"), and
+# fails if any job before it failed or was cancelled; skipped jobs count as passed. It is the one
+# check master's branch
 # protection requires. Requiring the jobs themselves does not work: a skipped matrix job reports a
 # single check named "Tests (${{ matrix.os }})", so the per-system names never report and the pull
 # request cannot merge.
@@ -61,12 +62,16 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The variable CI_PAUSED, "on" for the repository or its organization, pauses CI: this job is
+  # skipped, and with it every other, so no runner starts. CI result is skipped too, which counts as
+  # passed. A release's tag and a run by hand test as always.
   changes:
     name: Changed files
+    if: ${{ vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     outputs:
       # Each is "true" or "false". A job runs unless its output is "false", so a failure here
-      # builds everything rather than nothing.
+      # builds everything rather than nothing. Only a skipped job, a paused CI, builds nothing.
       main: ${{ steps.diff.outputs.main }}
       android: ${{ steps.diff.outputs.android }}
       ios: ${{ steps.diff.outputs.ios }}
@@ -168,7 +173,7 @@ jobs:
           WINDOWS='^apps/dm-desktop/src/platform/windows\.rs$|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
           MACOS='^apps/dm-desktop/src/platform/macos\.rs$|^crates/dm-midi/src/sender/virtual_unix\.rs$|^crates/dm-ui/src/files/dialog_desktop\.rs$'
           ANDROID='^(ports|tools)/android/|^apps/dm-android/|^crates/dm-audio/src/aaudio\.rs$|^crates/dm-midi/src/sender_android\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$|^crates/dm-ui/src/i18n/system_android\.rs$'
-          IOS='^(ports|tools)/ios/|^apps/dm-ios/|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$'
+          IOS='^(ports|tools)/ios/|^apps/dm-ios/|^crates/dm-midi/src/sender/virtual_none\.rs$|^crates/dm-groove/src/tls/ios\.rs$|^crates/dm-ui/src/files/dialog_phone\.rs$|^crates/dm-ui/src/updates/ios\.rs$'
 
           # Everything outside the Android and iOS projects, the Rust workspace included
           # (apps/dm-android and apps/dm-ios are workspace members, linted and tested with the
@@ -200,6 +205,7 @@ jobs:
 
   changelog:
     name: Changelog entries
+    if: ${{ vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -210,7 +216,7 @@ jobs:
   lint:
     name: Format and clippy
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.main != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.main != 'false' }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -238,7 +244,7 @@ jobs:
   test:
     name: Tests (${{ matrix.os }})
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.main != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.main != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -266,7 +272,7 @@ jobs:
   android:
     name: Android (debug build)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.android != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     env:
       # The NDK the local builds use; see BUILDING.md.
@@ -299,7 +305,7 @@ jobs:
   ios:
     name: iOS (debug build)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
+    if: ${{ !cancelled() && needs.changes.result != 'skipped' && needs.changes.outputs.ios != 'false' }}
     # GitHub's image with Xcode 27, named after Xcode instead of macOS.
     runs-on: xcode-27
     steps:
@@ -319,7 +325,7 @@ jobs:
   result:
     name: CI result
     needs: [changes, changelog, lint, test, android, ios]
-    if: ${{ always() }}
+    if: ${{ always() && needs.changes.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - name: Every job passed or was skipped
