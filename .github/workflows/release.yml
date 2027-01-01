@@ -84,6 +84,9 @@ jobs:
           - name: windows
             os: windows-latest
           - name: macos
+            # Not xcode-27, which the iOS job uses: unlocking a new keychain is reported to fail on
+            # that image, and signing needs one. See
+            # https://github.com/actions/runner-images/issues/14837
             os: macos-26
           - name: linux
             # The oldest supported Ubuntu, so the program runs on older systems too.
@@ -268,8 +271,8 @@ jobs:
   ios:
     name: Build (ios)
     needs: version
-    # main.m uses iOS 26 APIs, so the build needs Xcode 26 or newer.
-    runs-on: macos-26
+    # GitHub's image with Xcode 27, named after Xcode instead of macOS.
+    runs-on: xcode-27
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:

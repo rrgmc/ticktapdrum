@@ -300,8 +300,8 @@ jobs:
     name: iOS (debug build)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.ios != 'false' }}
-    # main.m uses iOS 26 APIs, so the build needs Xcode 26 or newer.
-    runs-on: macos-26
+    # GitHub's image with Xcode 27, named after Xcode instead of macOS.
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
 

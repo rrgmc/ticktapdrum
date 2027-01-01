@@ -199,7 +199,8 @@ sets up the audio session, finds the app's folders and calls the library.
 
 ### What you need
 
-- **Xcode**, with the iOS platform installed. If it is missing:
+- **Xcode 27**, which CI and the releases use too, with the iOS platform installed. If the platform
+  is missing:
 
   ```sh
   xcodebuild -downloadPlatform iOS
