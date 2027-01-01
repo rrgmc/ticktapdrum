@@ -50,18 +50,21 @@ PY
 `docs/icon/`. The screenshots show the real app on the Android emulator, with its own ready-made
 beats.
 
-Suggested category: app, Music & Audio. The listing also needs a contact email address, which
-Google Play shows to everyone.
+Category: app, Music & Audio. The contact email address is set in Play Console, and Google Play
+shows it to everyone. The icon and the feature graphic have Google's label for pictures made with
+AI. The screenshots do not, because they show the real app.
 
 ## Forms
+
+These are the answers saved in Play Console.
 
 | Form | Answer | Reason |
 |---|---|---|
 | Privacy policy | <https://github.com/rrgmc/ticktapdrum/blob/master/docs/PRIVACY.md> | It covers every platform, in English and Portuguese. |
-| App access | All functions are available without special access. | There are no accounts. Add a note for the reviewer: "On the first start, tap Download to get the drum sounds (227 MiB). The app plays nothing before that." |
+| Sign in details (app access) | No part of the app is restricted. | There are no accounts. With this answer, the form has no field for a note to the reviewer. |
 | Ads | No ads. | The app has no advertising code. |
 | Advertising ID | Not used. | The manifest does not ask for `AD_ID`, and the app has no Google or advertising library. |
-| Content rating | Category: utility, or all other app types. Answer no to violence, sexual content, language, drugs, gambling, purchases, location sharing, and contact or content exchange between users. | The app has none of these. It is not a browser: its links open in the system's browser. The rating itself comes from the questionnaire, which only the owner can submit. |
+| Content rating | Category: all other app types. Yes to online content. No to violence, sexual content, language, drugs, age-restricted products, cash rewards, purchases, location sharing, and contact or content exchange between users. | The app downloads its drum sounds, which counts as online content. It has none of the rest. It is not a browser: its links open in the system's browser. The result is the lowest rating, such as PEGI 3. |
 | Target audience | 13 and over. | See [below](#target-audience). |
 | Data safety | No data collected, no data shared. | See [below](#data-safety). |
 | Foreground service | None to declare. | The manifest has no service and no `FOREGROUND_SERVICE` permission. |
