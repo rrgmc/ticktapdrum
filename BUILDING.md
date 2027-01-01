@@ -51,8 +51,9 @@ cargo run --release -p dm-bank --example install -- <folder>
 
 The icon drawings are in `docs/icon/`. After changing one, run `cargo run -p dm-icons --release`
 and commit the files it writes: the iOS app icon, the desktop icons in `apps/dm-desktop/assets/`,
-the Android launcher icon layers in `ports/android/app/src/main/res/`, and Google Play's icon and
-feature graphic in `ports/android/play/`. It runs on any system and needs no image tools.
+the Android launcher icon layers in `ports/android/app/src/main/res/`, Google Play's icon and
+feature graphic in `ports/android/play/`, and `docs/icon.png`, the repository's own icon for tools
+that list repositories. It runs on any system and needs no image tools.
 
 ### Checks
 
