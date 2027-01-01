@@ -5,6 +5,8 @@
 //!   program and installer) and `icon-1024.png` (the macOS `.icns`), with rounded corners.
 //! - The interface: `crates/dm-ui/assets/logo-256.png`, the logo on the bank's download page,
 //!   the same as the desktop icon.
+//! - The repository: `docs/icon.png`, the same as the desktop icon, where tools that list
+//!   repositories look for it.
 //! - Android: the adaptive icon's foreground and monochrome layers in each `mipmap-<density>`
 //!   folder, and its background colour in `values/ic_launcher_background.xml`.
 //! - Google Play's listing, in `ports/android/play/`: `icon-512.png`, square (Play rounds the
@@ -79,6 +81,12 @@ fn main() -> Result<()> {
     write_png(
         &rounded(render_crop(&colour, 256)?)?,
         &root.join("crates/dm-ui/assets/logo-256.png"),
+    )?;
+
+    // The repository's own icon.
+    write_png(
+        &rounded(render_crop(&colour, 512)?)?,
+        &root.join("docs/icon.png"),
     )?;
 
     // Android: the background colour goes in its own layer, so the foreground leaves it out.
