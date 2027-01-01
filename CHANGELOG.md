@@ -9,6 +9,12 @@ move into this file when a version is released.
 
 ## [Unreleased]
 
+## [1.10.2] - 2027-01-01
+
+### Changed
+
+- The iPhone and iPad app is built with Xcode 27.
+
 ## [1.10.1] - 2026-12-31
 
 ### Changed
@@ -231,7 +237,8 @@ move into this file when a version is released.
   export, MIDI out on desktops and iOS, pictures for the drums, and English and Brazilian
   Portuguese.
 
-[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.1...HEAD
+[Unreleased]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.2...HEAD
+[1.10.2]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.1...v1.10.2
 [1.10.1]: https://github.com/rrgmc/ticktapdrum/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/rrgmc/ticktapdrum/compare/v1.8.1...v1.9.0
